@@ -1577,7 +1577,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return 'vo';
   };
 
-  /* Khối nhúng (JSON): { dang, thoi_diem_xuat, ngay_so_lieu, ten_file, sha256, du_lieu (base64 nguyên file Excel) }.
+  /* Khối nhúng (JSON): { dang, thoi_diem_xuat, ngay_so_lieu, ten_file, sha256, cho_tai_goc?, du_lieu (base64 nguyên file Excel) }.
+     cho_tai_goc ('Có'/'Không', phiên 13): KHÔNG được ký – ai ghi được app.html là sửa được; chỉ là chặn thông thường (MO_TA 3).
      Sai dạng → ném lỗi (app báo "app.html bị hỏng"). Trả { thong_tin, bytes }. */
   NG.doc_khoi = function (chu) {
     var k;
@@ -1587,10 +1588,32 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!/^[0-9a-f]{64}$/.test(String(k.sha256 || ''))) throw new Error('khối thiếu mã SHA-256');
     var bytes;
     try { bytes = LS.b64_sang_bytes(k.du_lieu); } catch (e) { throw new Error('số liệu base64 hỏng'); }
-    return {
-      thong_tin: { thoi_diem_xuat: k.thoi_diem_xuat || '', ngay_so_lieu: k.ngay_so_lieu || '', ten_file: k.ten_file || 'LAI SUAT_moi.xlsx', sha256: k.sha256 },
-      bytes: bytes
-    };
+    var tt = { thoi_diem_xuat: k.thoi_diem_xuat || '', ngay_so_lieu: k.ngay_so_lieu || '', ten_file: k.ten_file || 'LAI SUAT_moi.xlsx', sha256: k.sha256 };
+    if (k.cho_tai_goc != null) tt.cho_tai_goc = k.cho_tai_goc; // thiếu (bản xuất cũ) → để trống = không cho tải
+    return { thong_tin: tt, bytes: bytes };
+  };
+
+  /* Nút "Tải file gốc" có hiện không (MO_TA 3, 5.7 – phiên 13).
+     - File nạp tay (mọi chế độ) và chế độ Vỏ / thử: luôn hiện – file do chính người xem chọn.
+     - Nhúng / Điện thoại (số liệu chính thức): chỉ khi lần xuất ghi cho_tai_goc = 'Có'; thiếu trường → ẩn.
+     thong_tin_xuat: khối nhúng (doc_khoi().thong_tin) hoặc phần đầu du_lieu.mahoa. */
+  NG.co_nut_tai_goc = function (che_do, nguon, thong_tin_xuat) {
+    if (che_do === 'vo' || nguon === 'tay') return true;
+    return !!(thong_tin_xuat && thong_tin_xuat.cho_tai_goc === 'Có');
+  };
+
+  /* Đọc ô THONG_TIN.ngay_cap_nhat – MỘT hàm cho app (3 chế độ) và trang xuất (dòng kiểm tra, mục Xác nhận, file xuất).
+     → { loai: 'ngay' | 'trong' | 'chu', ngay: Date|null, chu: chữ để hiện }
+     'chu': ô có giá trị nhưng không phải ngày (gõ dạng chữ '30/11/2026', số…) – không đoán ngày từ chữ. */
+  NG.doc_ngay_so_lieu = function (gia_tri) {
+    if (gia_tri instanceof Date && !isNaN(gia_tri)) return { loai: 'ngay', ngay: gia_tri, chu: LS.dinh_dang_ngay(gia_tri) };
+    if (gia_tri == null || String(gia_tri).trim() === '') return { loai: 'trong', ngay: null, chu: '' };
+    return { loai: 'chu', ngay: null, chu: String(gia_tri).trim() };
+  };
+  // Câu báo khi ô ngày không đọc được (dùng chung app + trang xuất)
+  NG.cau_ngay_loi = function (d) {
+    return d.loai === 'trong' ? 'ô ngày (THONG_TIN.ngay_cap_nhat) đang trống'
+      : 'ô ngày (THONG_TIN.ngay_cap_nhat) đang là chữ (\'' + d.chu + '\'), không đọc được';
   };
 
   /* Kiểm tra đầy đủ 1 file Excel – app và trang xuất cùng gọi (trang xuất chạy ĐÚNG bộ kiểm tra của app).
@@ -1659,8 +1682,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
    Cấu trúc file:  "LSMH" (4 byte) · độ dài phần đầu (uint32, big-endian) · phần đầu (JSON UTF-8) · dữ liệu mã hóa.
    Phần đầu: dang, phien_ban, salt, so_vong, iv, iv_kiem_mk, kiem_mk, thoi_diem_xuat, ngay_so_lieu,
-   phien_ban_hop_dong, ten_file. Toàn bộ byte từ "LSMH" tới hết phần đầu là AAD của dữ liệu chính →
-   sửa 1 byte phần đầu là giải mã thất bại ("File hỏng").
+   phien_ban_hop_dong, ten_file, cho_tai_goc ('Có'/'Không' – phiên 13; bản cũ không có trường này).
+   Toàn bộ byte từ "LSMH" tới hết phần đầu, ĐÚNG NHƯ NẰM TRONG FILE (không dựng lại từ JSON), là AAD của dữ liệu
+   chính → sửa 1 byte phần đầu là giải mã thất bại ("File hỏng"); thêm trường mới vào phần đầu không làm vỏ cũ
+   giải mã sai (vỏ cũ bỏ qua trường lạ).
    - salt 16 byte cố định theo mật khẩu (đổi mật khẩu → salt mới → điện thoại hỏi lại mật khẩu).
    - iv (dữ liệu chính) và iv_kiem_mk (mẫu kiểm mật khẩu): 12 byte, ngẫu nhiên MỖI lần xuất, luôn khác nhau –
      AES-GCM cùng khóa không được dùng lại IV.
@@ -1737,7 +1762,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   };
 
   /* Mã hóa. tham_so: { du_lieu (ArrayBuffer|Uint8Array), salt (Uint8Array 16), so_vong?, mk? | khoa?,
-     thong_tin: { thoi_diem_xuat, ngay_so_lieu, phien_ban_hop_dong, ten_file } } → Promise<Uint8Array> */
+     thong_tin: { thoi_diem_xuat, ngay_so_lieu, phien_ban_hop_dong, ten_file, cho_tai_goc? } } → Promise<Uint8Array> */
   MH.ma_hoa = function (ts) {
     return Promise.resolve().then(function () {
       var s = subtle();
@@ -1757,6 +1782,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             thoi_diem_xuat: tt.thoi_diem_xuat || '', ngay_so_lieu: tt.ngay_so_lieu || '',
             phien_ban_hop_dong: tt.phien_ban_hop_dong == null ? null : tt.phien_ban_hop_dong, ten_file: tt.ten_file || ''
           };
+          // Cờ cho cán bộ tải file gốc – nằm trong AAD nên sửa tay là "File hỏng". Không truyền → không ghi (như bản cũ).
+          if (tt.cho_tai_goc != null) dau.cho_tai_goc = tt.cho_tai_goc === 'Có' ? 'Có' : 'Không';
           var json = new TextEncoder().encode(JSON.stringify(dau));
           var aad = new Uint8Array(8 + json.length);
           aad.set(MAGIC, 0);
@@ -4917,6 +4944,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       ds.push(['vang', 'Không kiểm được toàn vẹn số liệu (trình duyệt không có Web Crypto khi mở từ ổ đĩa) – vẫn hiện số.']);
     }
     var ngay = gia_tri_tt('ngay_cap_nhat');
+    // Ô ngày trống / dạng chữ: không biết số liệu cũ bao lâu → báo vàng (mọi chế độ), không đoán ngày từ chữ
+    var dn = LS.NGUON.doc_ngay_so_lieu(ngay);
+    if (LS.du_lieu && dn.loai !== 'ngay') {
+      ds.push(['vang', 'Không đọc được ngày số liệu (' + LS.NGUON.cau_ngay_loi(dn) + ') – không kiểm được hạn ' +
+        LS.NGUON.SO_NGAY_QUA_HAN + ' ngày. Báo người quản lý file.']);
+    }
     if (LS.du_lieu && LS.NGUON.qua_han(ngay)) {
       ds.push(['do', 'Số liệu ngày ' + LS.dinh_dang_ngay(ngay) + ' đã cũ ' + LS.NGUON.so_ngay_cu(ngay) +
         ' ngày (quá ' + LS.NGUON.SO_NGAY_QUA_HAN + ' ngày) – kiểm tra văn bản mới trước khi dùng.']);
@@ -4932,6 +4965,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var dl = $('tt-chi-tiet');
     var ds_cb = $('tt-canh-bao');
     nut.classList.remove('loi', 'canh-bao');
+    // Tải file gốc: số liệu chính thức chỉ khi lần xuất cho phép (cờ cho_tai_goc); nạp tay / bản thử luôn có
+    $('nut-tai-goc').hidden = !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nguon, trang.nhung);
     $('nut-tai-goc').disabled = !(LS.du_lieu && trang.bytes);
     ve_dai();
 
@@ -4947,12 +4982,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
     $('man-chua-co').hidden = true;
     var ngay = gia_tri_tt('ngay_cap_nhat');
-    var ngay_chu = ngay instanceof Date ? LS.dinh_dang_ngay(ngay) : (ngay ? String(ngay) : '?');
+    var dn = LS.NGUON.doc_ngay_so_lieu(ngay);
+    var ngay_chu = dn.loai === 'ngay' ? dn.chu : 'không đọc được';
     var qua_han = LS.NGUON.qua_han(ngay);
     var so_cb = trang.canh_bao.length ? ' · ' + trang.canh_bao.length + ' ⚠' : '';
-    nut.textContent = (qua_han ? 'Số liệu cũ' : 'Kiểm tra: OK') + so_cb;
+    nut.textContent = (qua_han ? 'Số liệu cũ' : dn.loai !== 'ngay' ? 'Không rõ ngày' : 'Kiểm tra: OK') + so_cb;
     if (qua_han) nut.classList.add('loi');
-    else if (trang.canh_bao.length) nut.classList.add('canh-bao');
+    else if (trang.canh_bao.length || dn.loai !== 'ngay') nut.classList.add('canh-bao');
     dong.textContent = 'Số liệu ngày ' + ngay_chu + (trang.nguon === 'tay' ? ' · ' + trang.ten_file + ' (nạp tay)'
       : dong_phu ? ' · ' + dong_phu : ' · ' + trang.ten_file);
 
@@ -5105,7 +5141,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   // Tải đúng file Excel đang xem (số nhúng hoặc file nạp tay) – để mở bằng Excel
   function tai_goc() {
-    if (!trang.bytes) return;
+    if (!trang.bytes || !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nguon, trang.nhung)) return;
     LS.NGUON.tai_xuong(trang.bytes, trang.ten_file || 'LAI SUAT_moi.xlsx',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
