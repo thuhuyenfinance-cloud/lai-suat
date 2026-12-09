@@ -3302,6 +3302,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
      nut_tg     nút thời gian vay: 'ngan' [<mốc thả nổi], 'giua' [mốc thả nổi – mốc gói),
                 'duoi_goi' [0 – mốc gói), 'goi' (mỗi giá trị GOI_NIM.thoi_gian_vay 1 nút)
      an_goi_duoi  true: nút dưới mốc gói không hiện gói (Mua nhà [<3 năm], MO_TA 4.2)
+     nut_tu_ung_vien  true: nút 'goi' dựng từ GOI_NIM của mọi gói ứng viên của nhánh, không xét PHAM_VI_GOI
+                (gói tắt vẫn ẩn khỏi bảng; chỉ mốc nút không phụ thuộc công tắc phạm vi)
      hoi_tsbd   có hỏi TSBĐ không; không hỏi = 'Có'
      hoi_doi_tuong, hoi_han_muc   (Thấu chi)
      tt         dòng LSCV thông thường theo TSBĐ: { 'Có': {muc_dich, phuong_thuc, du_phong?, canh_bao_du_phong?}, 'Không': {...} }
@@ -3349,8 +3351,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           goi: [{ tien_to: 'TDH_', muc_dich: 'A – SXKD', tsbd: 'Có' }] } }
       ] } },
       { ma: 'mua_nha', nhan: 'Mua nhà', buoc: { khoa: 'loai_nha', nhan: 'Loại nhà', lua_chon: [
+        // Chốt 09/12/2026 (MO_TA 2.51): Ở thực không còn nút dưới mốc gói [<3 năm] – chỉ nút 'goi'; dòng LSCV
+        // dưới mốc tự không hiện (không giao nút nào). nut_tu_ung_vien: nút lấy từ MỌI gói ứng viên kể cả gói tắt
+        // ở PHAM_VI_GOI, để tắt gói không làm mất nút (mất nút → app hiện cả dòng dưới mốc).
         { ma: 'dau_tien', nhan: 'Ở thực (Nhà ở đầu tiên)', nhanh: {
-          kieu: 'danh_sach', pham_vi: 'tat_ca', nut_tg: ['duoi_goi', 'goi'], an_goi_duoi: true,
+          kieu: 'danh_sach', pham_vi: 'tat_ca', nut_tg: ['goi'], nut_tu_ung_vien: true,
           tt: { 'Có': { muc_dich: ['Nhà ở thực / NOXH (NQ33)'], phuong_thuc: THEO_MON } },
           goi: [{ tien_to: 'NHA_O_DAU_TIEN_' }, { tien_to: 'TDH_', muc_dich: 'A – Nhà ở' }] } },
         { ma: 'khac', nhan: 'Nhà ở (không phải nhà ở đầu tiên)', nhanh: {
@@ -3800,7 +3805,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var nim = nim_cua_goi(du_lieu, goi, tsbd);
     var goi_nim = nim.ds;
 
-    var ds_nut = nut_thoi_gian(nhanh, tt, goi_nim, goi);
+    // Nhánh không có nút dưới mốc gói (Ở thực): mốc nút lấy từ mọi gói ứng viên, không theo PHAM_VI_GOI
+    var goi_nut = nhanh.nut_tu_ung_vien ? goi_cua_nhanh(du_lieu, nhanh, tsbd, doi_tuong, null) : goi;
+    var ds_nut = nut_thoi_gian(nhanh, tt, nhanh.nut_tu_ung_vien ? nim_cua_goi(du_lieu, goi_nut, tsbd).ds : goi_nim, goi_nut);
     var nut = null;
     if (ds_nut.length) {
       nut = ds_nut.filter(function (n) { return n.khoa === chon.tg; })[0] ||
