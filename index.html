@@ -94,6 +94,11 @@ button { font: inherit; }
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
+/* 6 tab (phiên 19): điện thoại cuộn ngang – vệt mờ mép phải báo còn tab bên phải (app.js bật/tắt lớp con-phai) */
+.tabs.con-phai {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
 .tabs [role="tab"] {
   flex: 1 0 auto;
   min-height: 44px;
@@ -639,6 +644,10 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 .ftp-can-cu-ds small { color: var(--chu-phu); }
 .ftp-can-cu-ds .het-hl b, .ftp-can-cu-ds .canh { color: var(--cam); }
 
+/* Tab phụ Tra cứu kỳ hạn: điện thoại xếp dọc; nút mức FTP trong danh sách kết quả */
+.ftp-tra-ky-han { display: flex; flex-direction: column; gap: 12px; }
+.ftp-tra-ky-han .bt-kq-ds .nut-o { font-size: inherit; font-weight: 700; }
+
 /* Máy tính ≥1024px (MO_TA 4.8): nút + căn cứ trái · bảng giữa · chi tiết ô phải */
 @media (min-width: 1024px) {
   .ftp-bo-cuc {
@@ -653,6 +662,9 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   .ftp-giua { grid-area: giua; }
   .ftp-can-cu-ds { grid-area: cc; }
   .ftp-chi-tiet { grid-area: chi; }
+  /* Tab phụ Tra cứu kỳ hạn (19b): thẻ nhập + kết quả · chi tiết ô FTP bên phải */
+  .ftp-tra-ky-han { display: grid; grid-template-columns: minmax(0, 760px) 320px; gap: 16px; align-items: start; }
+  .ftp-tra-ky-han .ftp-chi-tiet { grid-area: auto; }
 }
 
 /* Nút chép mã SP (MO_TA 4.9) */
@@ -808,6 +820,92 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 }
 
 </style>
+<style>/* css/bang_tinh.css */
+/* Phiên 19 (MO_TA 2.54): hàng tab phụ (LS.TP), bảng tính phụ (LS.BT), tab CC GTCG (LS.CCG).
+   Dùng lại .the, .dai-do (app.css), .bang-ls (huy_dong.css), .canh-cv (app.css). */
+
+/* ---------- Hàng tab phụ: cuộn ngang trên điện thoại, không xuống dòng vỡ ---------- */
+.tab-phu {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-phu::-webkit-scrollbar { display: none; }
+.nut-tab-phu {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--vien);
+  border-radius: 20px;
+  background: var(--nen-the);
+  color: var(--chinh);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nut-tab-phu[aria-pressed="true"] { background: var(--chinh-nhat); color: #FFFFFF; border-color: var(--chinh-nhat); }
+.nut-tab-phu:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+
+/* ---------- Bảng tính ---------- */
+.bt-the { max-width: 760px; }
+.bt-the h3 { margin: 14px 0 6px; font-size: 14px; }
+.bt-the h3 small { font-weight: 400; color: var(--chu-phu); }
+.bt-mo-ta { font-size: 13px; }
+.bt-form { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.bt-o { display: flex; flex-direction: column; gap: 4px; }
+.bt-nhan { font-size: 13px; font-weight: 600; color: var(--chu); }
+.bt-nhan small { font-weight: 400; color: var(--chu-phu); }
+.bt-o input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #B8C7CA;
+  border-radius: 8px;
+  background: var(--nen-the);
+  color: var(--chu);
+  font-size: 16px; /* ≥16px: Safari iPhone không tự phóng to khi gõ */
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+.bt-o input:focus-visible { outline: 2px solid var(--chinh); outline-offset: 1px; }
+.bt-o input[aria-invalid="true"] { border-color: var(--do); background: var(--do-nen); }
+.bt-o input:disabled { background: var(--nen-nhat); color: var(--chu-mo); }
+.bt-loi { min-height: 0; font-size: 12px; color: var(--do); }
+.bt-loi:empty { display: none; }
+.bt-kq { margin-top: 6px; }
+.bt-kq-ds { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; font-size: 14px; }
+.bt-kq-ds dt { color: var(--chu-phu); }
+.bt-kq-ds dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bt-kq-ds dd.bt-so { font-weight: 700; color: var(--chinh); }
+.bt-cho { color: var(--chu-phu); font-size: 13px; }
+.bt-ghi { font-size: 13px; color: var(--chu-phu); margin: 8px 0 0; }
+.bt-lech { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.bt-bieu { width: auto; min-width: 260px; }
+.bt-bieu td, .bt-bieu th { text-align: right; }
+.bt-bieu td:first-child, .bt-bieu th:first-child { text-align: left; }
+.bt-bieu tr.bt-dang-ap td { background: var(--vang); font-weight: 700; }
+
+/* ---------- Tab CC GTCG ---------- */
+.cc-nhom > h2 { font-size: 15px; margin: 0 0 8px; }
+.cc-muc { margin: 0 0 16px; }
+.cc-muc > h3 { font-size: 14px; margin: 0 0 8px; color: var(--chinh); }
+.cc-loai-ten { margin: 0 0 6px; font-weight: 700; font-size: 13px; color: var(--chu-phu); }
+.cc-luoi { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+.cc-the { background: var(--nen-the); border: 1px solid var(--vien); border-radius: var(--bo-goc); padding: 12px; }
+.cc-the h4 { margin: 0 0 4px; font-size: 14px; }
+.cc-phu { margin: 0 0 6px; font-size: 12px; color: var(--chu-phu); }
+.cc-cau { margin: 0 0 8px; white-space: pre-line; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.cc-san, .cc-cv { margin: 0 0 4px; font-size: 13px; color: var(--chu-phu); }
+
+@media (min-width: 1024px) {
+  .bt-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cc-luoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+</style>
 </head>
 <body>
 <header class="dau">
@@ -818,6 +916,7 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   <p id="dong-so-lieu" class="dong-so-lieu">Chưa nạp file</p>
   <nav class="tabs" role="tablist" aria-label="Chọn tab">
     <button type="button" role="tab" id="nut-huy-dong" data-tab="huy-dong" aria-controls="tab-huy-dong">Huy động</button>
+    <button type="button" role="tab" id="nut-cc-gtcg" data-tab="cc-gtcg" aria-controls="tab-cc-gtcg">CC GTCG</button>
     <button type="button" role="tab" id="nut-cho-vay" data-tab="cho-vay" aria-controls="tab-cho-vay">Cho vay</button>
     <button type="button" role="tab" id="nut-nganh-nghe" data-tab="nganh-nghe" aria-controls="tab-nganh-nghe">Ngành nghề</button>
     <button type="button" role="tab" id="nut-ftp" data-tab="ftp" aria-controls="tab-ftp">FTP</button>
@@ -874,6 +973,8 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   </section>
 
   <section id="tab-huy-dong" class="tab-noi-dung" role="tabpanel" aria-labelledby="nut-huy-dong" hidden>
+  </section>
+  <section id="tab-cc-gtcg" class="tab-noi-dung" role="tabpanel" aria-labelledby="nut-cc-gtcg" hidden>
   </section>
   <section id="tab-cho-vay" class="tab-noi-dung" role="tabpanel" aria-labelledby="nut-cho-vay" hidden>
   </section>
@@ -1132,10 +1233,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       // thiếu → không từ chối, dòng thấu chi chỉ hiện số sàn (không tên / CV sàn) + cảnh báo (COT_TUY_CHON).
       SAN_DAC_THU: { tuy_chon: true, cot: ['ma_san', 'ten', 'san', 'ma_cv', 'nguon'], ls: ['san'] },
       GOI_GIAM_THEM: { cot: ['ma_goi', 'dieu_kien_giam', 'muc_giam_toi_da', 'ma_cv', 'nguon'], so: ['muc_giam_toi_da'] },
+      // tieu_de_nhom, tieu_de_muc, ten_hang_goc, nhom_tien_gui (phiên 19, MO_TA 2.54): cột TÙY CHỌN (COT_TUY_CHON) – tab CC GTCG
       CAM_CO_GTCG: {
         cot: ['loai_tien', 'phuong_thuc', 'hang_kh', 'cong_thuc', 'san_toi_thieu', 'ma_cv', 'nguon'],
         ls: ['san_toi_thieu']
       },
+      // Bảng tính phụ (phiên 19, MO_TA 2.54 – ngoại lệ 5.6, LS.BT): sheet TÙY CHỌN – thiếu (file cũ) → ẩn tab phụ + cảnh báo.
+      // BANG_TINH_VD: ví dụ Excel để app tự kiểm công thức; gia_tri giữ nguyên kiểu Excel (số, số ngày Excel, chữ) – không ép số.
+      BANG_TINH_VD: { tuy_chon: true, cot: ['ma_bang', 'vi_du', 'ten_bien', 'vai_tro', 'gia_tri', 'nguon'], so: ['vi_du'] },
+      BIEU_PHI_BH: { tuy_chon: true, cot: ['den', 'ty_le_phi', 'nguon'], so: ['den', 'ty_le_phi'] },
+      BANG_KY_HAN: { tuy_chon: true, cot: ['stt', 'thang_tu', 'ma_ky_han', 'ten_ky_han', 'dai_ftpbv', 'nguon'], so: ['stt', 'thang_tu'] },
       // nhom_nganh_dn (MO_TA 2.16): script ghi – nút "Xem LS cho vay DN theo nhóm này" đọc thẳng cột này
       NGANH_NGHE: { cot: ['ma_muc_dich', 'ten_nganh', 'nhom_nganh', 'nhom_san_lscv', 'ghi_chu', 'nguon', 'nhom_nganh_dn'] },
       MA_SP: { cot: ['nhom_goi', 'san_pham', 'type', 'ma_sp', 'mo_ta', 'thoi_gian_co_dinh', 'nguon'] },
@@ -1171,7 +1278,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       { sheet: 'PHAM_VI_GOI', cot: null, tab_tu_bao: true, hau_qua: 'phạm vi gói theo bảng ánh xạ trong app' },
       { sheet: 'CAN_CU', cot: 'het_hieu_luc', hau_qua: 'không kiểm được CV hết hiệu lực (coi mọi CV là không thời hạn)' },
       { sheet: 'GOI_UU_DAI', cot: 'het_han', hau_qua: 'không kiểm được gói hết hạn (coi mọi gói là không thời hạn)' },
-      { sheet: 'HD_CHUONG_TRINH', cot: 'het_han', hau_qua: 'không kiểm được chương trình hết hạn (coi là không thời hạn)' }
+      { sheet: 'HD_CHUONG_TRINH', cot: 'het_han', hau_qua: 'không kiểm được chương trình hết hạn (coi là không thời hạn)' },
+      // Phiên 19 (MO_TA 2.54): tab CC GTCG + bảng tính phụ
+      { sheet: 'CAM_CO_GTCG', cot: 'tieu_de_muc', hau_qua: 'tab CC GTCG nhóm quy định theo phương thức (chưa có tiêu đề mục của bảng gốc)' },
+      { sheet: 'CAM_CO_GTCG', cot: 'ten_hang_goc', hau_qua: 'tab CC GTCG ghi hạng khách hàng theo tên rút gọn (chưa có tên hạng của bảng gốc)' },
+      { sheet: 'CAM_CO_GTCG', cot: 'tieu_de_nhom', hau_qua: 'tab CC GTCG không ghi tiêu đề nhóm GTCG / tiền gửi' },
+      { sheet: 'CAM_CO_GTCG', cot: 'nhom_tien_gui', hau_qua: 'tab CC GTCG không ghi nhóm tiền gửi USD (≥12 tháng / <12 tháng)' },
+      { sheet: 'BANG_TINH_VD', cot: null, hau_qua: 'các tab phụ bảng tính (quy đổi, chênh lệch cầm cố, phí bảo hiểm) không hiện – app không tự kiểm được công thức' },
+      { sheet: 'BIEU_PHI_BH', cot: null, hau_qua: 'tab phụ "Tính phí bảo hiểm" (Cho vay) không hiện' },
+      { sheet: 'BANG_KY_HAN', cot: null, hau_qua: 'không tự kiểm được ví dụ tra cứu kỳ hạn' }
     ],
 
     /* SHEET CÓ ma_cv → TAB HIỆN SỐ CỦA SHEET ĐÓ (phiên 15, LS.CC): để dải vàng "CV hết hiệu lực" chỉ hiện ở tab có dùng CV.
@@ -1183,7 +1298,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       LSCV_KHCN: ['cho-vay'], LSCV_DN: ['cho-vay'], GOI_UU_DAI: ['cho-vay'], GOI_NIM: ['cho-vay'], GOI_GIAM_THEM: ['cho-vay'],
       PHAM_VI_GOI: ['cho-vay'], DANH_SACH_GOI: ['cho-vay', 'ftp'], SAN_LSCV: ['cho-vay', 'nganh-nghe'], LS_THAM_CHIEU: ['cho-vay', 'nganh-nghe'],
       FTP: ['ftp'], SAN_DAC_THU: ['cho-vay'],
-      CAM_CO_GTCG: [], DANH_MUC_LSCS: []
+      CAM_CO_GTCG: ['cc-gtcg'], DANH_MUC_LSCS: []
     },
 
     LS_TU: 0,
@@ -1842,7 +1957,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
      hết hiệu lực khi het_hieu_luc < hôm nay.
    - Sắp hết: còn 0 … nhac ngày, nhac = THONG_TIN.nhac_ra_soat_truoc_ngay đang thực dùng (LS.doc_han_ra_soat) – không thêm dòng mới.
    - Số dòng dùng mỗi CV đếm trên mọi sheet dữ liệu có ma_cv; quy ra tab theo LS.HOP_DONG.SHEET_TAB (tên sheet theo hợp đồng).
-     Sheet gắn [] = app chưa hiện (vd cầm cố GTCG) → ghi ở khối Căn cứ, cảnh báo khi nạp, KHÔNG ra dải vàng.
+     Sheet gắn [] = app chưa hiện (vd DANH_MUC_LSCS) → ghi ở khối Căn cứ, cảnh báo khi nạp, KHÔNG ra dải vàng.
    Không gõ cứng số CV, tên CV, ngày – mọi thứ đọc từ CAN_CU. */
 (function () {
   'use strict';
@@ -1851,7 +1966,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var h = function (s) { return LS.thoat_html(s); };
 
   // Tên tab hiện cho người đọc – theo data-tab của các nút tab (src/index.html)
-  CC.TEN_TAB = { 'huy-dong': 'Huy động', 'cho-vay': 'Cho vay', 'nganh-nghe': 'Ngành nghề', 'ftp': 'FTP', 'bang-goc': 'Bảng gốc' };
+  CC.TEN_TAB = { 'huy-dong': 'Huy động', 'cc-gtcg': 'CC GTCG', 'cho-vay': 'Cho vay', 'nganh-nghe': 'Ngành nghề', 'ftp': 'FTP', 'bang-goc': 'Bảng gốc' };
   CC.ten_tab = function (id) { return CC.TEN_TAB[id] || id; };
 
   function chuoi(v) { return v == null ? '' : String(v).trim(); }
@@ -2837,6 +2952,516 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 </script>
+<script>/* js/tab_phu.js */
+/* Hàng tab phụ trong 1 tab chính (phiên 19, MO_TA 2.54):
+   Huy động [Bảng lãi suất] [Bảng tính quy đổi] · CC GTCG [Quy định] [Tính chênh lệch lãi gửi – lãi vay] ·
+   Cho vay [So sánh phương án] [Tính phí bảo hiểm] (nằm TRÊN [Cá nhân] [Doanh nghiệp], áp cho cả tab).
+   Nhớ tab phụ đang chọn theo từng tab chính (LS.nho). Tab phụ bị ẩn (thiếu sheet – file cũ) → về tab phụ đầu.
+   Chỉ còn 1 tab phụ → không vẽ hàng tab phụ. */
+(function () {
+  'use strict';
+  var LS = (window.LS = window.LS || {});
+  var TP = (LS.TP = {});
+  var h = function (s) { return LS.thoat_html(s); };
+  var ve_lai = {};
+
+  // ds: [{ ma, nhan }] – đã bỏ mục ẩn. → mã tab phụ đang chọn
+  TP.dang = function (tab, ds) {
+    var m = LS.nho('tp_' + tab);
+    return ds.some(function (x) { return x.ma === m; }) ? m : ds[0].ma;
+  };
+  TP.html = function (tab, ds, dang) {
+    if (ds.length < 2) return '';
+    return '<div class="tab-phu" role="group" aria-label="Chọn mục">' + ds.map(function (x) {
+      return '<button type="button" class="nut-tab-phu" data-tp-tab="' + h(tab) + '" data-tp="' + h(x.ma) + '" aria-pressed="' +
+        (x.ma === dang) + '">' + h(x.nhan) + '</button>';
+    }).join('') + '</div>';
+  };
+  // Tab chính đăng ký hàm vẽ lại khi đổi tab phụ
+  TP.dang_ky = function (tab, f) { ve_lai[tab] = f; };
+  TP.chon = function (tab, ma) {
+    LS.nho('tp_' + tab, ma);
+    if (ve_lai[tab]) ve_lai[tab]();
+  };
+
+  document.addEventListener('click', function (e) {
+    var n = e.target.closest && e.target.closest('[data-tp]');
+    if (n) TP.chon(n.dataset.tpTab, n.dataset.tp);
+  });
+})();
+
+</script>
+<script>/* js/bang_tinh.js */
+/* Bảng tính phụ (phiên 19, MO_TA 2.54 – NGOẠI LỆ nguyên tắc 5.6, người dùng chốt 11/12/2026): người dùng nhập trên app → app TỰ TÍNH.
+   Công thức CHÉP ĐÚNG bảng gốc (ghi ô gốc cạnh từng công thức); giá trị mặc định (tỷ lệ min, LS gửi lại) và biểu phí BIC đọc từ sheet dữ liệu.
+   Hai lớp chặn lệch app ↔ Excel:
+     (a) Excel: ô công thức của các bảng nằm trong KIEM_TRA_CONG_THUC (sửa công thức → LỆCH → không nạp / không xuất được);
+     (b) App: BANG_TINH_VD (ví dụ Excel đang lưu) – app tính lại từ ô nhập, so với kết quả Excel. Lệch → tab phụ khóa ô nhập,
+         dải đỏ "Bảng tính lệch với Excel – báo người quản lý"; trang xuất CHẶN xuất (xuat.js).
+   Ngày: số ngày kể từ 01/01/1970 theo LỊCH (không giờ phút, không múi giờ) – đổi số ngày Excel / Date / ô nhập ngày về cùng 1 kiểu.
+   Không gõ cứng số liệu: mọi mức đọc từ dữ liệu; chữ "Qua đêm" là chữ trong chính công thức Excel (BẢNG TRA CỨU KỲ HẠN (T)!E4). */
+(function () {
+  'use strict';
+  var LS = (window.LS = window.LS || {});
+  var BT = (LS.BT = {});
+  var h = function (s) { return LS.thoat_html(s); };
+
+  /* ================= Ngày theo lịch ================= */
+  var MS = 86400000;
+  BT.ngay = function (y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / MS); };
+  BT.y_m_d = function (n) { var t = new Date(n * MS); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; };
+  /* Ô Excel → số ngày. Số = số ngày Excel (hệ 1900; 25569 = 01/01/1970). Date (SheetJS cellDates) = nửa đêm giờ máy, có khi lệch
+     vài giây/giờ theo múi giờ → lấy giữa ngày rồi đọc ngày lịch giờ máy. Không phải ngày → null. */
+  BT.ngay_excel = function (v) {
+    if (v instanceof Date) {
+      if (isNaN(v)) return null;
+      var t = new Date(v.getTime() + 12 * 3600000);
+      return BT.ngay(t.getFullYear(), t.getMonth() + 1, t.getDate());
+    }
+    if (typeof v === 'number' && isFinite(v) && v >= 61) return Math.floor(v) - 25569;
+    return null;
+  };
+  // Ô nhập <input type="date"> ('yyyy-mm-dd') → số ngày; sai / ngày không có thật → null
+  BT.ngay_nhap = function (s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    var n = BT.ngay(+m[1], +m[2], +m[3]), c = BT.y_m_d(n);
+    return c[0] === +m[1] && c[1] === +m[2] && c[2] === +m[3] ? n : null;
+  };
+  BT.o_ngay = function (n) { var c = BT.y_m_d(n); return c[0] + '-' + String(c[1]).padStart(2, '0') + '-' + String(c[2]).padStart(2, '0'); };
+  BT.chu_ngay = function (n) { var c = BT.y_m_d(n); return String(c[2]).padStart(2, '0') + '/' + String(c[1]).padStart(2, '0') + '/' + c[0]; };
+  BT.hom_nay = function (d) { d = d || new Date(); return BT.ngay(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+  // WEEKDAY(ngày, 1): Chủ nhật = 1 … Thứ 7 = 7
+  BT.thu = function (n) { return new Date(n * MS).getUTCDay() + 1; };
+  // DATEDIF(a, b, "m"): số tháng tròn = chênh năm × 12 + chênh tháng, trừ 1 khi ngày-trong-tháng của b < của a
+  BT.datedif_m = function (a, b) {
+    var x = BT.y_m_d(a), y = BT.y_m_d(b);
+    var m = (y[0] - x[0]) * 12 + (y[1] - x[1]);
+    return y[2] < x[2] ? m - 1 : m;
+  };
+
+  /* ROUNDDOWN(x; so_le) như Excel: lấy 15 chữ số có nghĩa trước khi cắt (bù sai số dấu phẩy động: 2.22 tính ra 2.2199999…
+     vẫn là 2.22, không thành 2.21). */
+  BT.rounddown = function (x, so_le) {
+    var k = Math.pow(10, so_le);
+    var t = Number((Number(x.toPrecision(15)) * k).toPrecision(15));
+    return (t < 0 ? Math.ceil(t) : Math.floor(t)) / k;
+  };
+
+  /* ================= Công thức – chép đúng bảng gốc ================= */
+  // HUY DONG- FTPmv "BẢNG TÍNH QUY ĐỔI": K = kỳ hạn (tháng), L = LS cuối kỳ (%), M = định kỳ trả lãi (tháng)
+  BT.quy_doi = function (K, L, M) {
+    return {
+      // N32 = ROUNDDOWN(((L*K*30/36500+1)^(M/K)-1)/(30*M)*36500, 2)
+      ls_dinh_ky: BT.rounddown((Math.pow(L * K * 30 / 36500 + 1, M / K) - 1) / (30 * M) * 36500, 2),
+      // O32 = ROUNDDOWN((L*100/(100+L*K*30/365)),2)
+      ls_tra_truoc: BT.rounddown(L * 100 / (100 + L * K * 30 / 365), 2)
+    };
+  };
+  // "BẢNG TÍNH LÃI" (quy ước 30/365): so_tien (L37), K, L của bảng quy đổi, ls_tra_truoc (O32), ls_gui_lai (M39, số thập phân)
+  BT.tinh_lai = function (so_tien, K, L, ls_tra_truoc, ls_gui_lai) {
+    var lai_cuoi_ky = so_tien * (L / 100) * K * 30 / 365;              // N37 = L37*M37*K32*30/365, M37 = L32/100
+    var lai_tra_truoc = so_tien * (ls_tra_truoc / 100) * K * 30 / 365;   // N38 = L37*M38*K32*30/365, M38 = O32/100
+    var lai_cua_lai = lai_tra_truoc * ls_gui_lai * K * 30 / 365;         // N39 = L39*M39*K32*30/365, L39 = N38
+    var tong = lai_tra_truoc + lai_cua_lai;                              // N40 = N38+N39
+    return { lai_cuoi_ky: lai_cuoi_ky, lai_tra_truoc: lai_tra_truoc, lai_cua_lai: lai_cua_lai, tong: tong,
+      ls_thuc_nhan_nam: tong * 365 / (so_tien * K * 30) };               // O41 = N40*365/(L37*K32*30)
+  };
+  // GTCG "TÍNH CHÊNH LỆCH VAY STK" (1 sổ): ngày = số ngày lịch; LS số thập phân (như ô L4, L5)
+  BT.chenh_lech = function (x) {
+    var so_ngay_so = x.ngay_dao_han - x.ngay_gui;                        // J4 = I4-H4
+    var lai_so = x.so_tien_so * x.ls_so / 365 * so_ngay_so;              // M4 = K4*L4/365*J4
+    var so_ngay_vay = x.ngay_dao_han - x.ngay_vay;                       // J5 = I5-H5, I5 = I4
+    var lai_vay = x.so_tien_vay * x.ls_vay / 365 * so_ngay_vay;          // M5 = K5*L5/365*J5
+    var goc_con_lai = x.so_tien_so - x.so_tien_vay;                      // O4 = K4-K5
+    return { so_ngay_so: so_ngay_so, lai_so: lai_so, so_ngay_vay: so_ngay_vay, lai_vay: lai_vay,
+      chenh_lech: lai_so - lai_vay,                                      // N4 = M4-M5
+      goc_con_lai: goc_con_lai, thu_lai_tat_toan: lai_so + goc_con_lai - lai_vay };   // P4 = M4+O4-M5
+  };
+  /* ROA - PHI BH "TÍNH BẢO HIỂM": ty_le số thập phân (C16). Tỷ lệ phí = dòng ĐẦU TIÊN của biểu phí có den ≥ số tiền được BH
+     (E16 = INDEX(C, MATCH(TRUE, INDEX(D16<=B,0),0))). Vượt dòng cuối → không có tỷ lệ (Excel #N/A). */
+  BT.phi_bh = function (so_tien_vay, ty_le, so_ngay, bieu) {
+    var so_tien_bh = so_tien_vay * ty_le;                                // D16 = B16*C16
+    var i = -1;
+    for (var k = 0; k < bieu.length; k++) if (so_tien_bh <= bieu[k].den) { i = k; break; }
+    var tlp = i < 0 ? null : bieu[i].ty_le_phi;
+    var phi = tlp == null ? null : so_tien_vay * ty_le * tlp / 365 * so_ngay;        // G16 = B16*C16*E16/365*F16
+    return { so_tien_bh: so_tien_bh, dong_bieu: i, ty_le_phi: tlp, phi_bh: phi,
+      tuong_duong_ls_nam: phi == null ? null : phi / so_tien_vay * 365 / so_ngay };    // H16 = G16/B16*365/F16
+  };
+  /* BẢNG TRA CỨU KỲ HẠN (T) D–F: so_ngay, bat_dau (số ngày lịch); bkh = dòng BANG_KY_HAN.
+     Qua đêm khi số ngày = 1, hoặc 2 / 3 ngày bắt đầu thứ 6, hoặc 2 ngày bắt đầu thứ 7 (E4); còn lại VLOOKUP gần đúng số tháng tròn
+     vào thang kỳ hạn (cột "Tháng" là số – KKH, O/N không có tháng) → tên kỳ hạn của dòng có tháng lớn nhất ≤ số tháng. */
+  BT.ky_han = function (so_ngay, bat_dau, bkh) {
+    var dh = bat_dau + so_ngay;                                          // D4 = B4+C4
+    var wd = BT.thu(bat_dau);
+    var qua_dem = ((so_ngay === 3 || so_ngay === 2) && wd === 6) || (so_ngay === 2 && wd === 7) || so_ngay === 1;
+    var m = BT.datedif_m(bat_dau, dh);
+    var dong = null;
+    (bkh || []).forEach(function (d) { if (typeof d.thang_tu === 'number' && d.thang_tu <= m) dong = d; });
+    return { ngay_dao_han: dh, qua_dem: qua_dem, so_thang: m, dong: qua_dem ? null : dong,
+      ky_han_ap: qua_dem ? 'Qua đêm' : dong ? String(dong.ten_ky_han == null ? '' : dong.ten_ky_han).trim() : null,
+      quy_doi_thang: m + ' tháng' };                                    // F4 = DATEDIF(C4,D4,"m")&" tháng"
+  };
+
+  /* ================= Tự kiểm ví dụ Excel (BANG_TINH_VD) ================= */
+  function so(v) { var n = LS.doc_so(v); return isNaN(n) ? null : n; }
+  function chu(v) { return v == null ? '' : String(v).trim(); }
+  function bieu_phi(du_lieu) {
+    return (du_lieu.BIEU_PHI_BH || []).filter(function (d) { return typeof d.den === 'number' && typeof d.ty_le_phi === 'number'; });
+  }
+  // kieu kết quả: 'so' (chênh ≤ 1e-6), 'dung' (ô ROUNDDOWN – so đúng), 'ngay', 'chu'
+  var KIEM = {
+    CHENH_LECH_CC: { nhap: { ngay_gui: 'ngay', ngay_dao_han: 'ngay', so_tien_so: 'so', ls_so: 'so', ngay_vay: 'ngay', so_tien_vay: 'so', ls_vay: 'so' },
+      kq: { so_ngay_so: 'so', lai_so: 'so', so_ngay_vay: 'so', lai_vay: 'so', chenh_lech: 'so', goc_con_lai: 'so', thu_lai_tat_toan: 'so' },
+      tinh: function (x) { return BT.chenh_lech(x); } },
+    QUY_DOI: { nhap: { ky_han_thang: 'so', ls_cuoi_ky: 'so', dinh_ky_thang: 'so' }, kq: { ls_dinh_ky: 'dung', ls_tra_truoc: 'dung' },
+      tinh: function (x) { return BT.quy_doi(x.ky_han_thang, x.ls_cuoi_ky, x.dinh_ky_thang); } },
+    // Bảng tính lãi dùng kỳ hạn, LS cuối kỳ của bảng quy đổi (ví dụ 1) – như ô K32, L32, O32 trong Excel
+    TINH_LAI: { can: 'QUY_DOI', nhap: { so_tien: 'so', ls_gui_lai: 'so' },
+      kq: { lai_cuoi_ky: 'so', lai_tra_truoc: 'so', lai_cua_lai: 'so', tong: 'so', ls_thuc_nhan_nam: 'so' },
+      tinh: function (x, q) {
+        var r = BT.quy_doi(q.ky_han_thang, q.ls_cuoi_ky, q.dinh_ky_thang);
+        return BT.tinh_lai(x.so_tien, q.ky_han_thang, q.ls_cuoi_ky, r.ls_tra_truoc, x.ls_gui_lai);
+      } },
+    PHI_BH: { sheet: 'BIEU_PHI_BH', nhap: { so_tien_vay: 'so', so_ngay_vay: 'so', ty_le_min: 'so' },
+      kq: { so_tien_bh: 'so', ty_le_phi: 'so', phi_bh: 'so', tuong_duong_ls_nam: 'so' },
+      tinh: function (x, q, du_lieu) { return BT.phi_bh(x.so_tien_vay, x.ty_le_min, x.so_ngay_vay, bieu_phi(du_lieu)); } },
+    KY_HAN: { sheet: 'BANG_KY_HAN', nhap: { so_ngay: 'so', ngay_bat_dau: 'ngay' }, kq: { ngay_dao_han: 'ngay', ky_han_ap: 'chu', quy_doi_thang: 'chu' },
+      tinh: function (x, q, du_lieu) { return BT.ky_han(x.so_ngay, x.ngay_bat_dau, du_lieu.BANG_KY_HAN); } }
+  };
+  BT.MA_BANG = Object.keys(KIEM);
+  function doc_gia_tri(v, kieu) { return kieu === 'ngay' ? BT.ngay_excel(v) : kieu === 'chu' ? chu(v) : so(v); }
+  function khop(a, b, kieu) {
+    if (a == null || b == null) return false;
+    if (kieu === 'so') return Math.abs(a - b) <= 1e-6;
+    if (kieu === 'dung') return Math.abs(a - b) <= 1e-9;
+    return a === b;
+  }
+  function hien_gt(v, kieu) {
+    if (v == null) return '(trống / không đọc được)';
+    if (kieu === 'ngay') return BT.chu_ngay(v);
+    // Số: 10 chữ số có nghĩa – đủ thấy lệch (ngưỡng 1e-6), không in đuôi dấu phẩy động dài
+    return typeof v === 'number' ? String(Number(v.toPrecision(10))) : String(v);
+  }
+  // Nhóm BANG_TINH_VD: { ma_bang: { vi_du: { ten_bien: dòng } } }
+  function nhom_vd(du_lieu) {
+    var g = {};
+    (du_lieu.BANG_TINH_VD || []).forEach(function (d) {
+      var ma = chu(d.ma_bang), vd = d.vi_du == null ? 1 : d.vi_du, ten = chu(d.ten_bien);
+      if (!ma || !ten) return;
+      ((g[ma] = g[ma] || {})[vd] = g[ma][vd] || {})[ten] = d;
+    });
+    return g;
+  }
+  /* → { co_vd: có sheet BANG_TINH_VD, theo_bang: { ma: { ok, thieu_sheet, lech: [...] } }, lech: [...] }
+     lech: { ma_bang, vi_du, ten_bien, app, excel, nguon, noi_dung } */
+  var cache = { du_lieu: null, kq: null };
+  BT.tu_kiem = function (du_lieu) {
+    du_lieu = du_lieu || {};
+    if (cache.du_lieu === du_lieu && cache.kq) return cache.kq;
+    var kq = { co_vd: !!du_lieu.BANG_TINH_VD, theo_bang: {}, lech: [] };
+    var g = nhom_vd(du_lieu);
+    BT.MA_BANG.forEach(function (ma) {
+      var k = KIEM[ma], b = kq.theo_bang[ma] = { ok: false, thieu_sheet: false, lech: [] };
+      if (!du_lieu.BANG_TINH_VD || (k.sheet && !du_lieu[k.sheet])) { b.thieu_sheet = true; return; }
+      function bao(vd, ten, app, excel, kieu, dong, noi_dung) {
+        b.lech.push({ ma_bang: ma, vi_du: vd, ten_bien: ten, app: app == null ? null : hien_gt(app, kieu),
+          excel: excel == null ? null : hien_gt(excel, kieu), nguon: dong ? dong.nguon : '', dong: dong || null, noi_dung: noi_dung });
+      }
+      var ds_vd = Object.keys(g[ma] || {});
+      if (!ds_vd.length) bao(null, '', null, null, 'so', null, 'Không có ví dụ ' + ma + ' trong BANG_TINH_VD – không tự kiểm được');
+      var q = null;
+      if (k.can) {
+        var gq = g[k.can] && g[k.can][Object.keys(g[k.can])[0]];
+        q = {};
+        Object.keys(KIEM[k.can].nhap).forEach(function (t) { q[t] = gq && gq[t] ? doc_gia_tri(gq[t].gia_tri, KIEM[k.can].nhap[t]) : null; });
+      }
+      ds_vd.forEach(function (vd) {
+        var r = g[ma][vd], x = {}, thieu = [];
+        Object.keys(k.nhap).forEach(function (t) {
+          x[t] = r[t] ? doc_gia_tri(r[t].gia_tri, k.nhap[t]) : null;
+          if (x[t] == null) thieu.push(t);
+        });
+        if (q) Object.keys(q).forEach(function (t) { if (q[t] == null) thieu.push(k.can + '.' + t); });
+        if (thieu.length) { bao(vd, thieu.join(', '), null, null, 'so', r[Object.keys(r)[0]], 'Ví dụ thiếu ô nhập: ' + thieu.join(', ')); return; }
+        var t;
+        try { t = k.tinh(x, q, du_lieu); } catch (e) { bao(vd, '', null, null, 'so', null, 'Lỗi tính: ' + e.message); return; }
+        Object.keys(k.kq).forEach(function (ten) {
+          var kieu = k.kq[ten], d = r[ten];
+          var ex = d ? doc_gia_tri(d.gia_tri, kieu) : null;
+          if (!khop(t[ten], ex, kieu)) bao(vd, ten, t[ten], ex, kieu, d, d ? '' : 'Thiếu dòng kết quả ' + ten);
+        });
+      });
+      b.ok = !b.lech.length;
+      kq.lech = kq.lech.concat(b.lech);
+    });
+    cache = { du_lieu: du_lieu, kq: kq };
+    return kq;
+  };
+  BT.cau_lech = function (l) {
+    var ten = { CHENH_LECH_CC: 'Chênh lệch lãi gửi – lãi vay (CC GTCG)', QUY_DOI: 'Bảng tính quy đổi (Huy động)', TINH_LAI: 'Bảng tính lãi (Huy động)',
+      PHI_BH: 'Tính phí bảo hiểm (Cho vay)', KY_HAN: 'Tra cứu kỳ hạn' }[l.ma_bang] || l.ma_bang;
+    return ten + (l.vi_du != null && l.ma_bang === 'KY_HAN' ? ' – ví dụ ' + l.vi_du : '') + ': ' +
+      (l.noi_dung || l.ten_bien + ' app tính ' + l.app + ', Excel ' + l.excel);
+  };
+  // Cảnh báo khi nạp (thanh thông tin) – trang xuất CHẶN riêng (xuat.js gọi BT.tu_kiem)
+  BT.kiem_tra = function (du_lieu) {
+    return BT.tu_kiem(du_lieu).lech.map(function (l) {
+      return { sheet: 'BANG_TINH_VD', dong: l.dong ? l.dong._dong : null, cot: l.dong ? 'gia_tri' : '', o: l.dong && l.dong._o ? l.dong._o.gia_tri || '' : '',
+        o_goc: l.nguon || '', noi_dung: 'Bảng tính lệch với Excel – ' + BT.cau_lech(l) + '. Tab phụ bị khóa; trang xuất chặn xuất – báo người quản lý.' };
+    });
+  };
+  (LS.kiem_tra_them = LS.kiem_tra_them || []).push(BT.kiem_tra);
+
+  // Giá trị mặc định đọc từ ví dụ (vai_tro = mac_dinh): ls_gui_lai, ty_le_min – số thập phân như ô Excel
+  BT.mac_dinh = function (du_lieu, ma, ten) {
+    var d = (du_lieu.BANG_TINH_VD || []).filter(function (x) { return chu(x.ma_bang) === ma && chu(x.ten_bien) === ten; })[0];
+    return d ? so(d.gia_tri) : null;
+  };
+  function nguon_bang(du_lieu, ds_ma) {
+    return (du_lieu.BANG_TINH_VD || []).filter(function (x) { return ds_ma.indexOf(chu(x.ma_bang)) >= 0; }).map(function (x) { return x.nguon; });
+  }
+
+  /* ================= Màn nhập (tab phụ) ================= */
+  // Tab phụ → bảng tự kiểm + sheet cần. Thiếu sheet → ẩn tab phụ (kiem_tra_nap đã cảnh báo qua COT_TUY_CHON).
+  var TP = {
+    quy_doi: { bang: ['QUY_DOI', 'TINH_LAI'] },
+    chenh_lech: { bang: ['CHENH_LECH_CC'] },
+    phi_bh: { bang: ['PHI_BH'] },
+    ky_han: { bang: ['KY_HAN'] }
+  };
+  BT.co_tab_phu = function (du_lieu, ma) {
+    var tk = BT.tu_kiem(du_lieu);
+    return TP[ma].bang.every(function (b) { return !tk.theo_bang[b].thieu_sheet; });
+  };
+  function lech_cua(du_lieu, ma) {
+    var tk = BT.tu_kiem(du_lieu), ds = [];
+    TP[ma].bang.forEach(function (b) { ds = ds.concat(tk.theo_bang[b].lech); });
+    return ds;
+  }
+
+  // Ô đã nhập (giữ khi vẽ lại / đổi tab; không lưu lên máy)
+  var nhap = { quy_doi: {}, chenh_lech: {}, phi_bh: {}, ky_han: {} };
+  var mac_da_dat = { du_lieu: null };
+  function dat_mac_dinh(du_lieu) {
+    if (mac_da_dat.du_lieu === du_lieu) return;
+    mac_da_dat.du_lieu = du_lieu;
+    var g = BT.mac_dinh(du_lieu, 'TINH_LAI', 'ls_gui_lai'), t = BT.mac_dinh(du_lieu, 'PHI_BH', 'ty_le_min');
+    nhap.quy_doi.ls_gui_lai = g == null ? '' : so_chu(g * 100);
+    nhap.phi_bh.ty_le = t == null ? '' : so_chu(t * 100);
+    if (!nhap.chenh_lech.ngay_vay) nhap.chenh_lech.ngay_vay = BT.o_ngay(BT.hom_nay());
+    if (!nhap.ky_han.bat_dau) nhap.ky_han.bat_dau = BT.o_ngay(BT.hom_nay());
+  }
+  function so_chu(n) { return String(Number(n.toPrecision(12))); }
+
+  // Hiện số: LS 2 chữ số; tiền (triệu đồng) 2 chữ số; tỷ lệ phí / tương đương LS: tới 3 chữ số (vd 1.111) – chỉ định dạng khi hiện
+  function tien(n) { return n == null || isNaN(n) ? '–' : n.toFixed(2); }
+  function pt(n) { return n == null || isNaN(n) ? '–' : n.toFixed(2) + '%'; }
+  function pt3(n) {
+    if (n == null || isNaN(n)) return '–';
+    var s = n.toFixed(3);
+    return (/0$/.test(s) ? n.toFixed(2) : s) + '%';
+  }
+
+  var O = {
+    quy_doi: [
+      { k: 'K', nhan: 'Kỳ hạn', dv: 'tháng' }, { k: 'L', nhan: 'LS cuối kỳ', dv: '%/năm' }, { k: 'M', nhan: 'Định kỳ trả lãi', dv: 'tháng' },
+      { k: 'so_tien', nhan: 'Số tiền gửi', dv: 'triệu đồng', nhom: 'lai' }, { k: 'ls_gui_lai', nhan: 'LS gửi lại khoản lãi nhận trước', dv: '%/năm', nhom: 'lai' }
+    ],
+    chenh_lech: [
+      { k: 'ngay_gui', nhan: 'Ngày gửi (phát hành sổ)', ngay: true }, { k: 'ngay_dao_han', nhan: 'Ngày đáo hạn sổ', ngay: true },
+      { k: 'so_tien_so', nhan: 'Số tiền sổ', dv: 'triệu đồng' }, { k: 'ls_so', nhan: 'LS sổ', dv: '%/năm' },
+      { k: 'ngay_vay', nhan: 'Ngày vay', ngay: true }, { k: 'so_tien_vay', nhan: 'Số tiền vay', dv: 'triệu đồng' }, { k: 'ls_vay', nhan: 'LS vay', dv: '%/năm' }
+    ],
+    phi_bh: [
+      { k: 'so_tien_vay', nhan: 'Số tiền vay', dv: 'triệu đồng' }, { k: 'ty_le', nhan: 'Tỷ lệ số tiền được bảo hiểm', dv: '%' },
+      { k: 'so_ngay', nhan: 'Thời gian vay', dv: 'ngày' }
+    ],
+    ky_han: [
+      { k: 'so_ngay', nhan: 'Số ngày', dv: 'kỳ hạn lẻ ngày' }, { k: 'bat_dau', nhan: 'Ngày gửi / giải ngân', ngay: true }
+    ]
+  };
+
+  function o_nhap(ma, o, khoa) {
+    var v = nhap[ma][o.k] == null ? '' : nhap[ma][o.k];
+    return '<label class="bt-o"><span class="bt-nhan">' + h(o.nhan) + (o.dv ? ' <small>(' + h(o.dv) + ')</small>' : '') + '</span>' +
+      '<input ' + (o.ngay ? 'type="date"' : 'type="text" inputmode="decimal" autocomplete="off"') + ' data-bt="' + ma + '" data-bt-o="' + o.k +
+      '" value="' + h(v) + '"' + (khoa ? ' disabled' : '') + '>' + '<span class="bt-loi" data-bt-loi="' + o.k + '"></span></label>';
+  }
+  // Đọc số dương / số nguyên ≥ 1 / LS 0–30; sai → ghi lỗi theo ô
+  function doc(ma, k, loi, kieu) {
+    var s = nhap[ma][k];
+    if (LS.la_trong(s)) { loi[k] = 'Chưa nhập'; return null; }
+    if (kieu === 'ngay') { var n0 = BT.ngay_nhap(s); if (n0 == null) loi[k] = 'Ngày không hợp lệ'; return n0; }
+    var n = LS.doc_so(String(s).trim());
+    if (isNaN(n)) { loi[k] = 'Không phải số'; return null; }
+    if (kieu === 'nguyen' && !(Math.floor(n) === n && n >= 1)) { loi[k] = 'Số nguyên ≥ 1'; return null; }
+    if (kieu === 'ls' && !(n >= LS.HOP_DONG.LS_TU && n <= LS.HOP_DONG.LS_DEN)) { loi[k] = 'LS trong ' + LS.HOP_DONG.LS_TU + '–' + LS.HOP_DONG.LS_DEN; return null; }
+    if (kieu === 'duong' && !(n > 0)) { loi[k] = 'Phải lớn hơn 0'; return null; }
+    if (kieu === 'tl' && !(n > 0 && n <= 100)) { loi[k] = 'Trong (0; 100]'; return null; }
+    return n;
+  }
+  function dong_kq(ds) {
+    return '<dl class="bt-kq-ds">' + ds.map(function (x) {
+      return '<dt>' + h(x[0]) + '</dt><dd' + (x[2] ? ' class="' + x[2] + '"' : '') + '>' + h(x[1]) + '</dd>';
+    }).join('') + '</dl>';
+  }
+
+  // Tính + vẽ phần kết quả của 1 tab phụ → { html, loi: {ô: chữ} }
+  var TINH = {
+    quy_doi: function () {
+      var loi = {}, ma = 'quy_doi';
+      var K = doc(ma, 'K', loi, 'nguyen'), L = doc(ma, 'L', loi, 'ls'), M = doc(ma, 'M', loi, 'nguyen');
+      if (K != null && L != null && !(L > 0)) { loi.L = 'Phải lớn hơn 0'; L = null; }
+      if (K != null && M != null && (M > K || K % M !== 0)) { loi.M = M > K ? 'Định kỳ lớn hơn kỳ hạn' : 'Kỳ hạn không chia hết cho định kỳ'; M = null; }
+      if (K == null || L == null || M == null) return { html: '<p class="bt-cho">Nhập kỳ hạn, LS cuối kỳ, định kỳ trả lãi để quy đổi.</p>', loi: loi };
+      var q = BT.quy_doi(K, L, M);
+      var html = '<h3>Kết quả quy đổi</h3>' + dong_kq([['LS định kỳ ' + M + ' tháng', pt(q.ls_dinh_ky), 'bt-so'], ['LS trả trước', pt(q.ls_tra_truoc), 'bt-so']]);
+      var co_tien = !LS.la_trong(nhap[ma].so_tien) || !LS.la_trong(nhap[ma].ls_gui_lai);
+      var loi2 = {};
+      var T = doc(ma, 'so_tien', loi2, 'duong'), G = doc(ma, 'ls_gui_lai', loi2, 'ls');
+      if (co_tien) Object.keys(loi2).forEach(function (k) { loi[k] = loi2[k]; });
+      if (T != null && G != null) {
+        var r = BT.tinh_lai(T, K, L, q.ls_tra_truoc, G / 100);
+        html += '<h3>Bảng tính lãi <small>(quy ước 30/365 như bảng gốc)</small></h3>' + dong_kq([
+          ['Lãi cuối kỳ (gửi LS cuối kỳ)', tien(r.lai_cuoi_ky) + ' tr.đ'],
+          ['Lãi trả trước', tien(r.lai_tra_truoc) + ' tr.đ'],
+          ['Lãi của khoản lãi nhận trước (gửi lại)', tien(r.lai_cua_lai) + ' tr.đ'],
+          ['Tổng lãi trả trước + lãi gửi lại', tien(r.tong) + ' tr.đ', 'bt-so'],
+          ['LS thực nhận quy năm', pt(r.ls_thuc_nhan_nam * 100), 'bt-so']]);
+      } else {
+        html += '<p class="bt-cho">Nhập số tiền gửi để tính tiền lãi (bảng tính lãi).</p>';
+      }
+      return { html: html, loi: loi };
+    },
+    chenh_lech: function () {
+      var loi = {}, ma = 'chenh_lech';
+      var x = {
+        ngay_gui: doc(ma, 'ngay_gui', loi, 'ngay'), ngay_dao_han: doc(ma, 'ngay_dao_han', loi, 'ngay'),
+        so_tien_so: doc(ma, 'so_tien_so', loi, 'duong'), ls_so: doc(ma, 'ls_so', loi, 'ls'),
+        ngay_vay: doc(ma, 'ngay_vay', loi, 'ngay'), so_tien_vay: doc(ma, 'so_tien_vay', loi, 'duong'), ls_vay: doc(ma, 'ls_vay', loi, 'ls')
+      };
+      if (x.ngay_gui != null && x.ngay_dao_han != null && !(x.ngay_dao_han > x.ngay_gui)) { loi.ngay_dao_han = 'Phải sau ngày gửi'; x.ngay_dao_han = null; }
+      if (x.ngay_vay != null && x.ngay_dao_han != null && !(x.ngay_vay <= x.ngay_dao_han)) { loi.ngay_vay = 'Không sau ngày đáo hạn sổ'; x.ngay_vay = null; }
+      var dh = x.ngay_dao_han != null ? '<p class="bt-ghi">Ngày đáo hạn khoản vay = ngày đáo hạn sổ: <b>' + h(BT.chu_ngay(x.ngay_dao_han)) + '</b></p>' : '';
+      if (Object.keys(loi).length) return { html: dh + '<p class="bt-cho">Nhập đủ, đúng các ô để tính.</p>', loi: loi };
+      var r = BT.chenh_lech({ ngay_gui: x.ngay_gui, ngay_dao_han: x.ngay_dao_han, so_tien_so: x.so_tien_so, ls_so: x.ls_so / 100,
+        ngay_vay: x.ngay_vay, so_tien_vay: x.so_tien_vay, ls_vay: x.ls_vay / 100 });
+      return { loi: loi, html: dh + '<h3>Kết quả</h3>' + dong_kq([
+        ['Số ngày sổ', r.so_ngay_so + ' ngày'], ['Tiền lãi sổ', tien(r.lai_so) + ' tr.đ'],
+        ['Số ngày vay', r.so_ngay_vay + ' ngày'], ['Tiền lãi vay', tien(r.lai_vay) + ' tr.đ'],
+        ['Lãi sổ − lãi vay', tien(r.chenh_lech) + ' tr.đ', 'bt-so'], ['Số gốc còn lại trên sổ', tien(r.goc_con_lai) + ' tr.đ'],
+        ['Số tiền thu lại khi tất toán', tien(r.thu_lai_tat_toan) + ' tr.đ', 'bt-so']]) };
+    },
+    phi_bh: function (du_lieu) {
+      var loi = {}, ma = 'phi_bh';
+      var V = doc(ma, 'so_tien_vay', loi, 'duong'), T = doc(ma, 'ty_le', loi, 'tl'), N = doc(ma, 'so_ngay', loi, 'nguyen');
+      var bieu = bieu_phi(du_lieu), r = null;
+      if (V != null && T != null && N != null) {
+        r = BT.phi_bh(V, T / 100, N, bieu);
+        if (r.ty_le_phi == null) loi.so_tien_vay = 'Số tiền được BH vượt biểu phí';
+      }
+      var html = r && r.ty_le_phi != null ? '<h3>Kết quả</h3>' + dong_kq([
+        ['Số tiền được bảo hiểm', tien(r.so_tien_bh) + ' tr.đ'], ['Tỷ lệ phí', pt3(r.ty_le_phi * 100)],
+        ['Số phí bảo hiểm', tien(r.phi_bh) + ' tr.đ', 'bt-so'], ['Tương đương LS', pt3(r.tuong_duong_ls_nam * 100) + '/năm', 'bt-so']])
+        : '<p class="bt-cho">Nhập số tiền vay, tỷ lệ được bảo hiểm, thời gian vay để tính phí.</p>';
+      // Biểu phí BIC (đọc BIEU_PHI_BH) – dòng cuối ghi "trên <mức trước>", tô dòng đang áp
+      html += '<h3>Biểu phí bảo hiểm BIC</h3><table class="bang-ls bt-bieu"><thead><tr><th>Số tiền được BH (triệu đồng)</th><th>Tỷ lệ phí</th></tr></thead><tbody>' +
+        bieu.map(function (d, i) {
+          var nhan = i === bieu.length - 1 && i > 0 ? 'Trên ' + bieu[i - 1].den : 'Đến ' + d.den;
+          return '<tr' + (r && r.dong_bieu === i ? ' class="bt-dang-ap"' : '') + '><td>' + h(nhan) + '</td><td>' + h(pt3(d.ty_le_phi * 100)) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      return { html: html, loi: loi };
+    },
+    ky_han: function (du_lieu) {
+      var loi = {}, ma = 'ky_han';
+      var N = doc(ma, 'so_ngay', loi, 'nguyen'), B = doc(ma, 'bat_dau', loi, 'ngay');
+      if (N != null && N > 36500) { loi.so_ngay = 'Tối đa 36500 ngày'; N = null; }
+      if (N == null || B == null) return { html: '<p class="bt-cho">Nhập số ngày và ngày gửi / giải ngân để tra kỳ hạn.</p>', loi: loi };
+      var r = BT.ky_han(N, B, du_lieu.BANG_KY_HAN);
+      var kq = [['Ngày đáo hạn', BT.chu_ngay(r.ngay_dao_han)],
+        ['Kỳ hạn áp', r.ky_han_ap || '–', 'bt-so'], ['Số tháng quy đổi', r.quy_doi_thang]];
+      var html = '<h3>Kết quả</h3>' + dong_kq(kq) +
+        (r.qua_dem ? '<p class="bt-ghi">Qua đêm: ' + N + ' ngày, bắt đầu ' + h(THU[BT.thu(B) - 1]) + ' ' + h(BT.chu_ngay(B)) + '.</p>' : '') +
+        '<p class="bt-ghi">Kỳ hạn áp tính theo số tháng tròn giữa ngày bắt đầu và ngày đáo hạn.</p>';
+      // FTP bán vốn VND: tra dòng có sẵn trong sheet FTP (LS.FTP) – dải hiện theo chính dòng tra được
+      if (LS.FTP && LS.FTP.tra_ky_han) {
+        var t = LS.FTP.tra_ky_han(du_lieu, { so_ngay: N, so_thang: r.so_thang, qua_dem: r.qua_dem });
+        html += '<h3>FTP bán vốn VND</h3>';
+        if (t.o) {
+          html += '<dl class="bt-kq-ds"><dt>Dải bảng FTP bán vốn</dt><dd>' + h(t.nhan_dai) + '</dd>' +
+            '<dt>Mức FTP bán vốn VND <small>(%/năm)</small></dt><dd class="bt-so">' +
+            (LS.FTP.nut_o ? LS.FTP.nut_o(t.o, 'FTP bán vốn · VND · ' + t.nhan_dai) : h(LS.dinh_dang_ls(t.o.gia_tri))) + '</dd></dl>' +
+            '<p class="chu-thich">Bấm mức FTP để xem căn cứ, ô gốc.</p>';
+          var lech = LS.FTP.dai_lech ? LS.FTP.dai_lech(du_lieu, r.dong, r.qua_dem, t) : '';
+          if (lech) html += '<p class="canh-doi-chieu">⚠ ' + h(lech) + '</p>';
+        } else {
+          html += '<dl class="bt-kq-ds"><dt>Dải bảng FTP bán vốn</dt><dd>–</dd><dt>Mức FTP bán vốn VND</dt><dd>–</dd></dl>' +
+            '<p class="canh-doi-chieu">⚠ ' + (t.dong.length ? 'Có ' + t.dong.length + ' dòng FTP bán vốn VND cùng chứa kỳ hạn này – không chọn được.'
+              : 'Không có dòng FTP bán vốn VND chứa kỳ hạn này.') + ' Báo người quản lý.</p>';
+        }
+      }
+      return { html: html, loi: loi };
+    }
+  };
+  var TIEU_DE = { quy_doi: 'Bảng tính quy đổi', chenh_lech: 'Tính chênh lệch lãi gửi – lãi vay', phi_bh: 'Tính phí bảo hiểm',
+    ky_han: 'Tra cứu kỳ hạn' };
+  var CHU_THICH = {
+    quy_doi: 'Quy đổi LS cuối kỳ sang LS định kỳ / trả trước (kỳ hạn tròn tháng). Nhập LS cuối kỳ bằng tay – không lấy từ bảng niêm yết.',
+    chenh_lech: '1 sổ tiết kiệm cầm cố: so lãi sổ với lãi vay tới ngày đáo hạn sổ. Số ngày theo ngày lịch.',
+    phi_bh: 'Tỷ lệ phí = mức đầu tiên trong biểu phí có "đến" ≥ số tiền được bảo hiểm.',
+    ky_han: 'Quy kỳ hạn lẻ ngày về kỳ hạn áp (chủ yếu cho khoản vay) và tra dòng FTP bán vốn VND tương ứng. App chỉ tra, không tính FTP.'
+  };
+  var BANG_TP = { quy_doi: ['QUY_DOI', 'TINH_LAI'], chenh_lech: ['CHENH_LECH_CC'], phi_bh: ['PHI_BH'], ky_han: ['KY_HAN'] };
+  var THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy']; // BT.thu: 1 = Chủ nhật … 7 = thứ Bảy (WEEKDAY kiểu 1)
+
+  // HTML 1 tab phụ bảng tính (ma: quy_doi | chenh_lech | phi_bh)
+  var du_lieu_ve = null; // dữ liệu lần vẽ gần nhất – màn tính dùng đúng bộ đã vẽ (không đọc LS.du_lieu toàn cục)
+  BT.ve = function (ma, du_lieu) {
+    du_lieu_ve = du_lieu;
+    dat_mac_dinh(du_lieu);
+    var lech = lech_cua(du_lieu, ma), khoa = lech.length > 0;
+    var o = O[ma];
+    var form = '<div class="bt-form">' + o.filter(function (x) { return !x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' +
+      (o.some(function (x) { return x.nhom; }) ? '<h3>Tính tiền lãi</h3><div class="bt-form">' +
+        o.filter(function (x) { return x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' : '');
+    return '<section class="the bt-the" data-bt-the="' + ma + '"><h2>' + h(TIEU_DE[ma]) + '</h2><p class="bt-mo-ta">' + h(CHU_THICH[ma]) + '</p>' +
+      (khoa ? '<div class="dai dai-do" role="alert"><b>Bảng tính lệch với Excel – báo người quản lý.</b> Ô nhập bị khóa.<ul class="bt-lech">' +
+        lech.slice(0, 8).map(function (l) { return '<li>' + h(BT.cau_lech(l)) + (l.nguon ? ' <small>(' + h(l.nguon) + ')</small>' : '') + '</li>'; }).join('') +
+        '</ul></div>' : '') +
+      form + '<div class="bt-kq" data-bt-kq="' + ma + '"></div>' +
+      (LS.BG ? LS.BG.nut_xem(nguon_bang(du_lieu, BANG_TP[ma])) : '') + '</section>';
+  };
+  // Sau khi gắn HTML vào trang: tính lần đầu
+  BT.tinh_lai_man = function (goc) {
+    Array.prototype.forEach.call((goc || document).querySelectorAll('[data-bt-the]'), function (the) { cap_nhat(the); });
+  };
+  function cap_nhat(the) {
+    var ma = the.dataset.btThe;
+    if (the.querySelector('input[disabled]')) { the.querySelector('[data-bt-kq]').innerHTML = ''; return; }
+    var r = TINH[ma](du_lieu_ve || LS.du_lieu || {});
+    the.querySelector('[data-bt-kq]').innerHTML = r.html;
+    Array.prototype.forEach.call(the.querySelectorAll('[data-bt-loi]'), function (s) {
+      var k = s.dataset.btLoi, l = r.loi[k];
+      // Ô chưa nhập: không tô đỏ (chỉ nhắc ở phần kết quả); ô nhập sai: báo tại ô
+      var hien = l && l !== 'Chưa nhập' ? l : '';
+      s.textContent = hien;
+      var inp = the.querySelector('[data-bt-o="' + k + '"]');
+      if (inp) inp.setAttribute('aria-invalid', hien ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.dataset || !t.dataset.bt) return;
+    nhap[t.dataset.bt][t.dataset.btO] = t.value;
+    var the = t.closest('[data-bt-the]');
+    if (the) cap_nhat(the);
+  });
+  BT._nhap = nhap; // cho trang kiểm thử
+})();
+
+</script>
 <script>/* js/huy_dong.js */
 /* Tab Huy động (MO_TA 4.6): 1 bảng tra theo kỳ hạn + bảng phụ.
    Phần MÔ HÌNH (LS.HD.mo_hinh_*) chỉ lọc/xếp dòng dữ liệu, không đụng giao diện –
@@ -3247,9 +3872,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       tab.innerHTML = '';
       return;
     }
+    // Tab phụ (phiên 19): [Bảng lãi suất] [Bảng tính quy đổi] – bảng tính ẩn khi thiếu BANG_TINH_VD (file cũ)
+    var tp = [{ ma: 'bang', nhan: 'Bảng lãi suất' }];
+    if (LS.BT && LS.TP && LS.BT.co_tab_phu(LS.du_lieu, 'quy_doi')) tp.push({ ma: 'quy_doi', nhan: 'Bảng tính quy đổi' });
+    var tp_dang = LS.TP ? LS.TP.dang('huy-dong', tp) : 'bang';
+    var tp_html = LS.TP ? LS.TP.html('huy-dong', tp, tp_dang) : '';
+    if (tp_dang === 'quy_doi') {
+      tab.innerHTML = tp_html + LS.BT.ve('quy_doi', LS.du_lieu);
+      LS.BT.tinh_lai_man(tab);
+      return;
+    }
     var tat_ca = HD.mo_hinh_chinh(LS.du_lieu, null);
     if (!tat_ca) {
-      tab.innerHTML = '<div class="the khung-cho">Không có dòng tiền gửi ' + TIEN_CHINH + ' trong sheet HUY_DONG.</div>';
+      tab.innerHTML = tp_html + '<div class="the khung-cho">Không có dòng tiền gửi ' + TIEN_CHINH + ' trong sheet HUY_DONG.</div>';
       return;
     }
     // Điện thoại: 1 kênh mỗi lần (nút lọc theo kênh có trong dữ liệu). Máy tính: hiện mọi kênh.
@@ -3261,7 +3896,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return '<button type="button" class="nut-loc" data-kenh="' + h(k) + '" aria-pressed="' + (k === kenh) + '">' + h(k) + '</button>';
       }).join('') + '</div>' : '';
 
-    tab.innerHTML = '<div class="hd-bo-cuc"><div class="hd-chinh">' +
+    tab.innerHTML = tp_html + '<div class="hd-bo-cuc"><div class="hd-chinh">' +
       '<div class="hd-dau"><h2>' + h(m.san_pham) + ' ' + h(m.loai_tien) + ' · %/năm</h2></div>' + nut +
       ve_bang_chinh(m) + ve_phu(LS.du_lieu) + '</div>' +
       '<aside id="hd-can-cu" class="the can-cu" hidden aria-live="polite"></aside></div>';
@@ -3283,7 +3918,100 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }, true);
 
   document.addEventListener('lspgd:da-nap', ve);
+  if (LS.TP) LS.TP.dang_ky('huy-dong', ve);
   if (MAY_TINH.addEventListener) MAY_TINH.addEventListener('change', ve);
+})();
+
+</script>
+<script>/* js/cc_gtcg.js */
+/* Tab CC GTCG (phiên 19, MO_TA 2.54): quy định cho vay cầm cố GTCG / tiền gửi – hiện NGUYÊN VĂN từ CAM_CO_GTCG
+   (câu cong_thuc là chữ trỏ thẳng ô bảng gốc), nhóm theo tieu_de_muc → loai_tien (+ nhom_tien_gui). Không bộ lọc.
+   Tab phụ: [Quy định] [Tính chênh lệch lãi gửi – lãi vay] (LS.BT – ẩn khi thiếu BANG_TINH_VD).
+   Cột tùy chọn thiếu (file cũ – kiem_tra_nap đã cảnh báo): nhóm theo phuong_thuc, tên thẻ theo hang_kh. */
+(function () {
+  'use strict';
+  var LS = (window.LS = window.LS || {});
+  var CCG = (LS.CCG = {});
+  var h = function (s) { return LS.thoat_html(s); };
+  var TAB = 'cc-gtcg';
+
+  function chu(v) { return v == null ? '' : String(v); }
+  // Tiêu đề / tên hạng ở bảng gốc có khoảng trắng cứng, dấu phẩy thừa cuối ô → gọn để hiện (không đổi chữ)
+  CCG.gon = function (v) { return chu(v).replace(/[\s ]+/g, ' ').trim().replace(/[\s,;:]+$/, ''); };
+  // Câu quy định: giữ xuống dòng; bỏ khoảng trắng đầu/cuối mỗi dòng, dòng trống thừa đầu/cuối và dòng trống liền nhau
+  CCG.cau = function (v) {
+    var dong = chu(v).replace(/\r\n?/g, '\n').split('\n').map(function (s) { return s.replace(/[ \t ]+/g, ' ').trim(); });
+    var ra = [];
+    dong.forEach(function (s) { if (s || (ra.length && ra[ra.length - 1])) ra.push(s); });
+    while (ra.length && !ra[ra.length - 1]) ra.pop();
+    return ra.join('\n');
+  };
+
+  /* Mô hình: [{ nhom, muc: [{ ten, loai: [{ ten, the: [{ ten, phu, cau, san, ma_cv, nguon }] }] }] }] theo thứ tự dòng của sheet */
+  CCG.mo_hinh = function (du_lieu) {
+    var ds = (du_lieu.CAM_CO_GTCG || []).filter(function (d) { return !LS.la_trong(d.cong_thuc); });
+    var co_muc = ds.some(function (d) { return 'tieu_de_muc' in d; });
+    var nhom = [];
+    function lay(ds_, ten, tao) {
+      var x = ds_.filter(function (y) { return y.ten === ten; })[0];
+      if (!x) { x = tao(); x.ten = ten; ds_.push(x); }
+      return x;
+    }
+    ds.forEach(function (d) {
+      var g = lay(nhom, CCG.gon(d.tieu_de_nhom), function () { return { muc: [] }; });
+      var m = lay(g.muc, co_muc ? CCG.gon(d.tieu_de_muc) : CCG.gon(d.phuong_thuc), function () { return { loai: [] }; });
+      var tg = CCG.gon(d.nhom_tien_gui);
+      var l = lay(m.loai, CCG.gon(d.loai_tien) + (tg ? ' – ' + tg : ''), function () { return { the: [] }; });
+      l.the.push({ ten: CCG.gon(d.ten_hang_goc) || CCG.gon(d.hang_kh), hang_kh: CCG.gon(d.hang_kh), cau: CCG.cau(d.cong_thuc),
+        san: d.san_toi_thieu, ma_cv: d.ma_cv, nguon: d.nguon });
+    });
+    // Thẻ trùng tên hạng trong cùng mục + loại tiền (vd dòng "đạt ROA") → hiện thêm hang_kh để phân biệt
+    // (VND / USD đã có tiêu đề loại tiền riêng – không cần)
+    nhom.forEach(function (g) {
+      g.muc.forEach(function (m) {
+        m.loai.forEach(function (l) {
+          var dem = {};
+          l.the.forEach(function (t) { dem[t.ten] = (dem[t.ten] || 0) + 1; });
+          l.the.forEach(function (t) { t.phu = dem[t.ten] > 1 && t.hang_kh !== t.ten ? t.hang_kh : ''; });
+        });
+      });
+    });
+    return nhom;
+  };
+
+  function ve_the(t) {
+    var cc = LS.CC;
+    return '<article class="cc-the">' +
+      '<h4>' + h(t.ten || '–') + '</h4>' + (t.phu ? '<p class="cc-phu">' + h(t.phu) + '</p>' : '') +
+      '<p class="cc-cau">' + h(t.cau) + '</p>' +
+      '<p class="cc-san">LS tối thiểu (sàn): <b>' + (t.san == null ? '–' : h(LS.dinh_dang_ls(t.san)) + '%/năm') + '</b></p>' +
+      (t.ma_cv ? '<p class="cc-cv">Căn cứ: ' + (cc ? cc.chu_ds([t.ma_cv], true) : h(t.ma_cv)) + '</p>' + (cc ? cc.canh_html([t.ma_cv]) : '') : '') +
+      (LS.BG ? LS.BG.nut_xem([t.nguon]) : '') + '</article>';
+  }
+  CCG.ve_quy_dinh = function (du_lieu) {
+    var mh = CCG.mo_hinh(du_lieu);
+    if (!mh.length) return '<div class="the khung-cho">Không có dòng quy định nào trong sheet CAM_CO_GTCG.</div>';
+    return mh.map(function (g) {
+      return '<section class="cc-nhom">' + (g.ten ? '<h2>' + h(g.ten) + '</h2>' : '') + g.muc.map(function (m) {
+        return '<div class="cc-muc"><h3>' + h(m.ten) + '</h3>' + m.loai.map(function (l) {
+          return '<div class="cc-loai"><p class="cc-loai-ten">' + h(l.ten) + '</p><div class="cc-luoi">' + l.the.map(ve_the).join('') + '</div></div>';
+        }).join('') + '</div>';
+      }).join('') + '</section>';
+    }).join('');
+  };
+
+  function ve() {
+    var tab = document.getElementById('tab-' + TAB);
+    if (!tab) return;
+    if (!LS.du_lieu) { tab.innerHTML = ''; return; }
+    var ds = [{ ma: 'quy_dinh', nhan: 'Quy định' }];
+    if (LS.BT && LS.BT.co_tab_phu(LS.du_lieu, 'chenh_lech')) ds.push({ ma: 'chenh_lech', nhan: 'Tính chênh lệch lãi gửi – lãi vay' });
+    var dang = LS.TP.dang(TAB, ds);
+    tab.innerHTML = LS.TP.html(TAB, ds, dang) + (dang === 'chenh_lech' ? LS.BT.ve('chenh_lech', LS.du_lieu) : CCG.ve_quy_dinh(LS.du_lieu));
+    if (dang === 'chenh_lech') LS.BT.tinh_lai_man(tab);
+  }
+  LS.TP.dang_ky(TAB, ve);
+  document.addEventListener('lspgd:da-nap', ve);
 })();
 
 </script>
@@ -4370,6 +5098,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var tab = document.getElementById('tab-cho-vay');
     if (!tab) return;
     if (!LS.du_lieu) { tab.innerHTML = ''; return; }
+    // Tab phụ (phiên 19): [So sánh phương án] [Tính phí bảo hiểm] – nằm TRÊN [Cá nhân] [Doanh nghiệp], áp cho cả tab;
+    // bộ lọc chỉ ở tab phụ đầu. Phí BH ẩn khi thiếu BANG_TINH_VD / BIEU_PHI_BH (file cũ).
+    var tp = [{ ma: 'so_sanh', nhan: 'So sánh phương án' }];
+    if (LS.BT && LS.TP && LS.BT.co_tab_phu(LS.du_lieu, 'phi_bh')) tp.push({ ma: 'phi_bh', nhan: 'Tính phí bảo hiểm' });
+    var tp_dang = LS.TP ? LS.TP.dang('cho-vay', tp) : 'so_sanh';
+    var tp_html = LS.TP ? LS.TP.html('cho-vay', tp, tp_dang) : '';
+    if (tp_dang === 'phi_bh') {
+      tab.innerHTML = tp_html + LS.BT.ve('phi_bh', LS.du_lieu);
+      LS.BT.tinh_lai_man(tab);
+      return;
+    }
+    ve_so_sanh(tab, tp_html);
+  }
+  function ve_so_sanh(tab, tp_html) {
+    ve_so_sanh_than(tab);
+    if (tp_html) tab.insertAdjacentHTML('afterbegin', tp_html);
+  }
+  function ve_so_sanh_than(tab) {
     var seg = '<div class="hang-loc" role="group" aria-label="Loại khách hàng">' +
       [['ca_nhan', 'Cá nhân'], ['dn', 'Doanh nghiệp']].map(function (x) {
         return '<button type="button" class="nut-loc" data-kh="' + x[0] + '" aria-pressed="' + (trang.kh === x[0]) + '">' + x[1] + '</button>';
@@ -4451,6 +5197,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }, true);
 
   document.addEventListener('lspgd:da-nap', ve);
+  if (LS.TP) LS.TP.dang_ky('cho-vay', ve);
   if (MAY_TINH.addEventListener) MAY_TINH.addEventListener('change', ve);
 })();
 
@@ -5205,6 +5952,103 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
   }
 
+  /* ---------- Tra cứu kỳ hạn (tab phụ FTP, phiên 19b – MO_TA 4.10) ----------
+     Chỉ dòng loai_ftp = 'ban_von' ĐÚNG TÊN, loai_tien = VND (người dùng chốt điểm 9, 13/12/2026: không lấy ban_von_thau_chi,
+     ban_von_bds…). App chỉ TRA dòng có sẵn, không tính FTP.
+     x = { so_ngay, so_thang (DATEDIF "m"), qua_dem }: qua đêm → dòng đơn vị ngày chứa 1; 0 tháng → dòng ngày chứa số ngày;
+     ≥ 1 tháng → dòng đơn vị tháng tu ≤ số tháng < den (den trống = mở), bỏ KKH.
+     → { dong: [dòng khớp], o (đúng 1 dòng), nhan_dai } – 0 hoặc ≥ 2 dòng: o = null (không đoán). */
+  var TIEN_TRA = 'VND';
+  FTP.dong_tra_ky_han = function (du_lieu) {
+    return dong_ftp(du_lieu).filter(function (d) { return chuoi(d.loai_ftp) === BAN && chuoi(d.loai_tien) === TIEN_TRA && co_ky_han(d); });
+  };
+  FTP.tra_ky_han = function (du_lieu, x) {
+    var theo_ngay = x.qua_dem || x.so_thang === 0, n = x.qua_dem ? 1 : theo_ngay ? x.so_ngay : x.so_thang;
+    var dong = FTP.dong_tra_ky_han(du_lieu).filter(function (d) {
+      var k = dai(d);
+      if (k.tu == null) return false;
+      if (theo_ngay) return k.dv === 'ngay' && k.tu <= n && (k.den == null || n <= k.den);   // dải ngày ghi 2 đầu (1–30 ngày)
+      return k.dv !== 'ngay' && !LS.la_kkh(k.tu, k.dv) && k.tu <= n && (k.den == null || n < k.den);
+    });
+    var o = dong.length === 1 ? FTP.o(dong[0]) : null;
+    return { dong: dong, o: o, dai: o ? dai(dong[0]) : null, nhan_dai: o ? dai(dong[0]).nhan : null };
+  };
+
+  /* Đọc chữ dải kỳ hạn ("Từ 01 đến dưới 03 tháng", "Từ O/N đến dưới 1 tháng", "Từ 05 năm trở lên") → { tu, den, dv } hoặc null.
+     Chép đúng quy ước hàm dai_ky_han của build_chuan.py (bản vá va_bang_tinh: O/N chữ O như 0/N) – chỉ để ĐỐI CHIẾU dai_ftpbv. */
+  function bo_dau(s) {
+    return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .replace(/ /g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  FTP.doc_dai = function (t) {
+    var s = bo_dau(t);
+    if (!s) return null;
+    if (s === 'kkh') return { tu: 0, den: 0, dv: 'thang' };
+    s = s.replace(/o\/n/g, '0').replace(/0\/n/g, '0');
+    var re = /(\d+)\s*(thang|nam)?/g, toks = [], m;
+    while ((m = re.exec(s))) toks.push([m[1], m[2] || '']);
+    if (!toks.length || toks.length > 2) return null;
+    var du = s.replace(/(\d+)\s*(thang|nam)?/g, ' ');
+    var chu = (du.match(/[a-z]+/g) || []).filter(function (w) { return ['tu', 'den', 'duoi', 'tren', 'tro', 'len'].indexOf(w) < 0; });
+    if (chu.length || /[^a-z\s<\-–]/.test(du)) return null;
+    var dv = toks.map(function (x) { return x[1]; });
+    for (var i = dv.length - 1; i >= 0; i--) if (!dv[i]) dv[i] = i + 1 < dv.length ? dv[i + 1] : null;
+    if (dv.indexOf(null) >= 0) return null;
+    var so = toks.map(function (x, j) { return parseInt(x[0], 10) * (dv[j] === 'nam' ? 12 : 1); });
+    var w = du.trim().split(/\s+/), tren = w[0] === 'tren', duoi = w.indexOf('duoi') >= 0 || du.indexOf('<') >= 0;
+    if (so.length === 2) {
+      var a = so[0] + (tren ? 1 : 0), b = so[1];
+      if (a === 0 && b === 1) return { tu: 1, den: 30, dv: 'ngay' };
+      return a < b ? { tu: a, den: b, dv: 'thang' } : null;
+    }
+    var a1 = so[0];
+    if (w.indexOf('len') >= 0 || (tren && !duoi)) return { tu: a1 + (tren ? 1 : 0), den: null, dv: 'thang' };
+    if (duoi) return a1 === 1 ? { tu: 1, den: 30, dv: 'ngay' } : { tu: 0, den: a1, dv: 'thang' };
+    return { tu: a1, den: a1 + 1, dv: 'thang' };
+  };
+
+  /* Đối chiếu BANG_KY_HAN.dai_ftpbv (điểm 1 + duyệt 19b): so KHOẢNG (không so chữ) với dòng FTP app tra được.
+     Dòng có tháng: tra ở thang_tu và ở (thang_tu dòng kế tiếp − 1); dòng cuối (mở) chỉ ở thang_tu. Dòng không có tháng
+     (qua đêm) → tra như qua đêm. dai_ftpbv trống / KKH → bỏ qua. Khác / không đọc được → cảnh báo, không chặn.
+     Sheet FTP không có dòng ban_von VND → không đối chiếu (tab FTP đã hiện trống). */
+  FTP.doi_chieu_ky_han = function (du_lieu) {
+    var kq = [], bkh = du_lieu.BANG_KY_HAN || [];
+    if (!bkh.length || !FTP.dong_tra_ky_han(du_lieu).length) return kq;
+    var la_so = function (v) { return typeof v === 'number' && !isNaN(v); };
+    bkh.forEach(function (r, i) {
+      var chu_dai = chuoi(r.dai_ftpbv);
+      if (!chu_dai) return;
+      var bao = function (nd) {
+        kq.push({ sheet: 'BANG_KY_HAN', dong: r._dong == null ? null : r._dong, cot: 'dai_ftpbv', o: r._o ? r._o.dai_ftpbv || '' : '',
+          o_goc: chuoi(r.nguon), noi_dung: 'Tra cứu kỳ hạn – dòng ' + (chuoi(r.stt) || i + 1) + ' (' + chuoi(r.ten_ky_han) + '): ' + nd });
+      };
+      var p = FTP.doc_dai(chu_dai);
+      if (!p) { bao('không đọc được dải "' + chu_dai + '" – không đối chiếu được với bảng FTP bán vốn.'); return; }
+      if (LS.la_kkh(p.tu, p.dv) && p.tu === p.den) return;
+      var moc = [];
+      if (la_so(r.thang_tu)) {
+        moc.push({ so_ngay: 1, so_thang: r.thang_tu, qua_dem: false });
+        var sau = null;
+        for (var j = i + 1; j < bkh.length && !sau; j++) if (la_so(bkh[j].thang_tu)) sau = bkh[j];
+        if (sau && sau.thang_tu - 1 > r.thang_tu) moc.push({ so_ngay: 1, so_thang: sau.thang_tu - 1, qua_dem: false });
+      } else {
+        moc.push({ so_ngay: 1, so_thang: 0, qua_dem: true });
+      }
+      var nhan_p = LS.nhan_dai_ky_han(p.tu, p.den, p.dv);
+      for (var k = 0; k < moc.length; k++) {
+        var t = FTP.tra_ky_han(du_lieu, moc[k]);
+        var noi = moc[k].qua_dem ? 'qua đêm' : moc[k].so_thang + ' tháng';
+        if (!t.o) { bao('ở mốc ' + noi + ' app tra được ' + t.dong.length + ' dòng FTP bán vốn VND (cần đúng 1); dải ghi "' + chu_dai + '" (' + nhan_p + ').'); return; }
+        if (!(t.dai.tu === p.tu && t.dai.den === p.den && t.dai.dv === p.dv)) {
+          bao('dải ghi "' + chu_dai + '" (' + nhan_p + ') khác dải FTP app tra được ở mốc ' + noi + ': ' + t.nhan_dai + ' (ô ' + t.o.nguon + '). App hiện theo dòng FTP – báo người quản lý đối chiếu.');
+          return;
+        }
+      }
+    });
+    return kq;
+  };
+  (LS.kiem_tra_them = LS.kiem_tra_them || []).push(FTP.doi_chieu_ky_han);
+
   /* ---------- Cảnh báo khi nạp ---------- */
   FTP.kiem_tra = function (du_lieu) {
     var kq = [];
@@ -5249,6 +6093,28 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     o_dang_ky.push({ o: o, tieu_de: tieu_de });
     return '<td><button type="button" class="nut-o" data-ftp-o="' + (o_dang_ky.length - 1) + '">' + f(o.gia_tri) + '</button></td>';
   }
+
+  // Nút mức FTP dùng ở tab phụ Tra cứu kỳ hạn → bấm mở đúng thẻ chi tiết ô FTP của tab (căn cứ, ⚠ CV, bảng gốc)
+  FTP.nut_o = function (o, tieu_de) {
+    o_dang_ky.push({ o: o, tieu_de: tieu_de });
+    return '<button type="button" class="nut-o" data-ftp-o="' + (o_dang_ky.length - 1) + '">' + f(o.gia_tri) + '</button>';
+  };
+  /* Dòng BANG_KY_HAN đang áp có dai_ftpbv khác dải dòng FTP tra được → câu ⚠ (cảnh báo khi nạp đã báo đủ; ở đây nhắc tại chỗ).
+     Qua đêm: dòng không có tháng đầu tiên có dải (không phải KKH). */
+  FTP.dai_lech = function (du_lieu, dong_bkh, qua_dem, t) {
+    if (!t || !t.dai) return '';
+    var r = dong_bkh;
+    if (qua_dem) {
+      r = (du_lieu.BANG_KY_HAN || []).filter(function (d) {
+        var p = FTP.doc_dai(d.dai_ftpbv);
+        return typeof d.thang_tu !== 'number' && p && !(LS.la_kkh(p.tu, p.dv) && p.tu === p.den);
+      })[0];
+    }
+    if (!r || !chuoi(r.dai_ftpbv)) return '';
+    var p2 = FTP.doc_dai(r.dai_ftpbv);
+    if (p2 && p2.tu === t.dai.tu && p2.den === t.dai.den && p2.dv === t.dai.dv) return '';
+    return 'Bảng kỳ hạn ghi dải FTPbv "' + chuoi(r.dai_ftpbv) + '" – khác dải của dòng FTP app tra được. App hiện theo dòng FTP; báo người quản lý đối chiếu.';
+  };
 
   function ve_bang(b, ten_bang) {
     var dau = '<tr><th class="cot-dinh">Kỳ hạn</th>' + b.cot.map(function (c) {
@@ -5369,6 +6235,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!tab) return;
     o_dang_ky = [];
     if (!LS.du_lieu) { tab.innerHTML = ''; return; }
+    // Tab phụ (19b): [Bảng FTP] [Tra cứu kỳ hạn] – ẩn khi thiếu BANG_KY_HAN / BANG_TINH_VD (file cũ); nút bán / mua chỉ ở tab phụ đầu
+    var tp = [{ ma: 'bang', nhan: 'Bảng FTP' }];
+    if (LS.BT && LS.TP && LS.BT.co_tab_phu(LS.du_lieu, 'ky_han')) tp.push({ ma: 'ky_han', nhan: 'Tra cứu kỳ hạn' });
+    var tp_dang = LS.TP ? LS.TP.dang('ftp', tp) : 'bang';
+    var tp_html = LS.TP ? LS.TP.html('ftp', tp, tp_dang) : '';
+    if (tp_dang === 'ky_han') {
+      tab.innerHTML = tp_html + '<div class="ftp-tra-ky-han">' + LS.BT.ve('ky_han', LS.du_lieu) +
+        '<aside id="ftp-chi-tiet" class="the can-cu ftp-chi-tiet" hidden aria-live="polite"></aside></div>';
+      LS.BT.tinh_lai_man(tab);
+      return;
+    }
     var mh = FTP.mo_hinh(LS.du_lieu);
     var cd = FTP.che_do();
     var nut = [['ban', 'FTP bán vốn'], ['mua', 'FTP mua vốn']].map(function (n) {
@@ -5378,13 +6255,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var noi_dung = trong ? '<div class="the khung-cho">Sheet FTP không có dòng ' + (cd === 'ban' ? 'bán vốn' : 'mua vốn') + '.</div>'
       : cd === 'ban' ? ve_ban(mh.ban) : ve_mua(mh.mua);
     // Điện thoại: nút · bảng · căn cứ (xếp dọc); máy tính: nút + căn cứ trái · bảng giữa · chi tiết phải
-    tab.innerHTML = '<div class="ftp-bo-cuc">' +
+    tab.innerHTML = tp_html + '<div class="ftp-bo-cuc">' +
       '<div class="hang-loc ftp-nut" role="group" aria-label="Loại FTP">' + nut + '</div>' +
       '<div class="ftp-giua">' + noi_dung + '</div>' +
       ve_can_cu_ds(cd === 'ban' ? mh.ban.can_cu : mh.mua.can_cu) +
       '<aside id="ftp-chi-tiet" class="the can-cu ftp-chi-tiet" hidden aria-live="polite"></aside></div>';
   }
   FTP.ve = ve;
+  if (LS.TP) LS.TP.dang_ky('ftp', ve);
 
   document.addEventListener('click', function (e) {
     var tab = document.getElementById('tab-ftp');
@@ -5515,7 +6393,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var RE_O = /^(?:'?([^!']+?)'?!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?$/;
   BG.doc_nguon = function (s) {
     if (typeof s !== 'string') return null;
-    var phan = s.replace(/\([^)]*\)/g, ' ').split(/[,;]/);
+    // Ngoặc ngay trước "!" là một phần TÊN SHEET (vd "BẢNG TRA CỨU KỲ HẠN (T)!B4" – phiên 19), không phải chú thích
+    var phan = s.replace(/\([^)]*\)(?!\s*!)/g, ' ').split(/[,;]/);
     var kq = [], sheet = null;
     for (var i = 0; i < phan.length; i++) {
       var m = RE_O.exec(phan[i].trim());
@@ -5533,7 +6412,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
      GOI_NIM "(dòng …: NIM …)") – hiện dưới ô được tô (MO_TA 2.25, 4.4). Lấy nguyên chữ từ file, không tự viết. */
   BG.chu_thich = function (s) {
     if (typeof s !== 'string') return [];
-    var kq = [], re = /\(([^)]*)\)/g, m;
+    var kq = [], re = /\(([^)]*)\)(?!\s*!)/g, m;
     while ((m = re.exec(s))) { var t = m[1].trim(); if (t) kq.push(t); }
     return kq;
   };
@@ -5559,7 +6438,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var kq = [];
     Object.keys(du_lieu).forEach(function (ten) {
       var hong = (du_lieu[ten] || []).filter(function (d) {
-        return typeof d.nguon === 'string' && d.nguon.trim() && !BG.nhan_ra(bg, d.nguon);
+        // Sheet cố ý không hiện (BG.LOAI_TRU – vd ví dụ phí BH ở BANG_TINH_VD, phiên 19) → không có nút, không cảnh báo
+        return typeof d.nguon === 'string' && d.nguon.trim() && !BG.nhan_ra(bg, d.nguon) &&
+          !(BG.doc_nguon(d.nguon) || []).some(function (v) { return BG.LOAI_TRU.indexOf(v.sheet) >= 0; });
       });
       if (!hong.length) return;
       kq.push({ sheet: ten, dong: hong[0]._dong, cot: 'nguon', o: hong[0]._o ? hong[0]._o.nguon || '' : '', o_goc: '',
@@ -5854,9 +6735,27 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     LS.nho('tab', ten);
     tab_dang = ten;
+    cuon_tab();
     ve_dai(); // dải vàng "CV hết hiệu lực" chỉ hiện ở tab có dùng CV đó
   }
   var tab_dang = '';
+
+  /* Hàng 6 tab trên điện thoại cuộn ngang (phiên 19): tab đang chọn cuộn vào giữa; vệt mờ mép phải khi còn tab bên phải */
+  var hang_tab = document.querySelector('.tabs');
+  function vet_mo() {
+    if (hang_tab) hang_tab.classList.toggle('con-phai', hang_tab.scrollLeft + hang_tab.clientWidth < hang_tab.scrollWidth - 2);
+  }
+  function cuon_tab() {
+    var n = hang_tab && hang_tab.querySelector('[aria-selected="true"]');
+    if (n && hang_tab.scrollWidth > hang_tab.clientWidth) {
+      hang_tab.scrollLeft = Math.max(0, n.offsetLeft - hang_tab.offsetLeft - (hang_tab.clientWidth - n.offsetWidth) / 2);
+    }
+    vet_mo();
+  }
+  if (hang_tab) {
+    hang_tab.addEventListener('scroll', vet_mo, { passive: true });
+    window.addEventListener('resize', vet_mo);
+  }
 
   LS.chon_tab = chon_tab; // tab khác gọi (vd Cho vay DN → Ngành nghề)
 
