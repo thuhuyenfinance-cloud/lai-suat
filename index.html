@@ -875,6 +875,28 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 .bt-o input:disabled { background: var(--nen-nhat); color: var(--chu-mo); }
 .bt-loi { min-height: 0; font-size: 12px; color: var(--do); }
 .bt-loi:empty { display: none; }
+/* Ô ngày (19c): ô chữ dd/mm/yyyy + nút lịch; ô <input type="date"> của máy ẩn sau nút (chế độ .phu: phủ trong suốt lên nút) */
+.bt-ngay { display: flex; gap: 6px; align-items: stretch; }
+.bt-ngay [data-bt-ngay] { flex: 1 1 auto; min-width: 0; }
+.bt-lich { position: relative; flex: 0 0 44px; }
+.bt-nut-lich {
+  width: 44px; height: 100%; min-height: 44px; padding: 0;
+  border: 1px solid #B8C7CA; border-radius: 8px; background: var(--nen-the); color: var(--chinh); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.bt-nut-lich:focus-visible { outline: 2px solid var(--chinh); outline-offset: 1px; }
+.bt-nut-lich:disabled { color: var(--chu-mo); cursor: default; }
+.bt-o .bt-lich-an {
+  position: absolute; left: 0; top: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0;
+  opacity: 0; pointer-events: none; overflow: hidden;
+}
+.bt-ngay.phu .bt-o .bt-lich-an, .bt-ngay.phu .bt-lich-an { width: 100%; height: 100%; pointer-events: auto; cursor: pointer; }
+.bt-tra-ve {
+  align-self: flex-start; min-height: 32px; padding: 0 10px; border: 1px solid #B8C7CA; border-radius: 16px;
+  background: var(--nen-the); color: var(--chinh); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.bt-tra-ve[hidden] { display: none; }
+.bt-ghi-o { font-size: 12px; color: var(--chu-phu); }
 .bt-kq { margin-top: 6px; }
 .bt-kq-ds { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; font-size: 14px; }
 .bt-kq-ds dt { color: var(--chu-phu); }
@@ -3021,13 +3043,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (typeof v === 'number' && isFinite(v) && v >= 61) return Math.floor(v) - 25569;
     return null;
   };
-  // Ô nhập <input type="date"> ('yyyy-mm-dd') → số ngày; sai / ngày không có thật → null
+  /* Ô ngày (phiên 19c – MỘT hàm đọc cho mọi ô ngày): dd/mm/yyyy, d/m/yyyy, ddmmyyyy (8 chữ số – bàn phím số điện thoại
+     không có "/"), yyyy-mm-dd (giá trị nút lịch trả về) → số ngày lịch; ngày không có thật / năm không đủ 4 số → null.
+     Không dùng thẳng <input type="date"> để gõ: dạng hiện theo ngôn ngữ máy (máy tiếng Anh ra mm/dd/yyyy) – dễ nhầm ngày / tháng. */
   BT.ngay_nhap = function (s) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
-    if (!m) return null;
-    var n = BT.ngay(+m[1], +m[2], +m[3]), c = BT.y_m_d(n);
-    return c[0] === +m[1] && c[1] === +m[2] && c[2] === +m[3] ? n : null;
+    var t = String(s == null ? '' : s).trim(), m, y, mo, d;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = /^(\d{2})(\d{2})(\d{4})$/.exec(t))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else return null;
+    if (y < 1900) return null;
+    var n = BT.ngay(y, mo, d), c = BT.y_m_d(n);
+    return c[0] === y && c[1] === mo && c[2] === d ? n : null;
   };
+  BT.LOI_NGAY = 'Ngày không hợp lệ – nhập dd/mm/yyyy';
   BT.o_ngay = function (n) { var c = BT.y_m_d(n); return c[0] + '-' + String(c[1]).padStart(2, '0') + '-' + String(c[2]).padStart(2, '0'); };
   BT.chu_ngay = function (n) { var c = BT.y_m_d(n); return String(c[2]).padStart(2, '0') + '/' + String(c[1]).padStart(2, '0') + '/' + c[0]; };
   BT.hom_nay = function (d) { d = d || new Date(); return BT.ngay(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
@@ -3071,7 +3100,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   BT.chenh_lech = function (x) {
     var so_ngay_so = x.ngay_dao_han - x.ngay_gui;                        // J4 = I4-H4
     var lai_so = x.so_tien_so * x.ls_so / 365 * so_ngay_so;              // M4 = K4*L4/365*J4
-    var so_ngay_vay = x.ngay_dao_han - x.ngay_vay;                       // J5 = I5-H5, I5 = I4
+    var den_han_vay = x.ngay_den_han_vay != null ? x.ngay_den_han_vay : x.ngay_dao_han; // I5 = I4 trong Excel; app cho sửa (19c)
+    var so_ngay_vay = den_han_vay - x.ngay_vay;                          // J5 = I5-H5
     var lai_vay = x.so_tien_vay * x.ls_vay / 365 * so_ngay_vay;          // M5 = K5*L5/365*J5
     var goc_con_lai = x.so_tien_so - x.so_tien_vay;                      // O4 = K4-K5
     return { so_ngay_so: so_ngay_so, lai_so: lai_so, so_ngay_vay: so_ngay_vay, lai_vay: lai_vay,
@@ -3250,8 +3280,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var g = BT.mac_dinh(du_lieu, 'TINH_LAI', 'ls_gui_lai'), t = BT.mac_dinh(du_lieu, 'PHI_BH', 'ty_le_min');
     nhap.quy_doi.ls_gui_lai = g == null ? '' : so_chu(g * 100);
     nhap.phi_bh.ty_le = t == null ? '' : so_chu(t * 100);
-    if (!nhap.chenh_lech.ngay_vay) nhap.chenh_lech.ngay_vay = BT.o_ngay(BT.hom_nay());
-    if (!nhap.ky_han.bat_dau) nhap.ky_han.bat_dau = BT.o_ngay(BT.hom_nay());
+    if (!nhap.chenh_lech.ngay_vay) nhap.chenh_lech.ngay_vay = BT.chu_ngay(BT.hom_nay());
+    if (!nhap.ky_han.bat_dau) nhap.ky_han.bat_dau = BT.chu_ngay(BT.hom_nay());
   }
   function so_chu(n) { return String(Number(n.toPrecision(12))); }
 
@@ -3272,7 +3302,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     chenh_lech: [
       { k: 'ngay_gui', nhan: 'Ngày gửi (phát hành sổ)', ngay: true }, { k: 'ngay_dao_han', nhan: 'Ngày đáo hạn sổ', ngay: true },
       { k: 'so_tien_so', nhan: 'Số tiền sổ', dv: 'triệu đồng' }, { k: 'ls_so', nhan: 'LS sổ', dv: '%/năm' },
-      { k: 'ngay_vay', nhan: 'Ngày vay', ngay: true }, { k: 'so_tien_vay', nhan: 'Số tiền vay', dv: 'triệu đồng' }, { k: 'ls_vay', nhan: 'LS vay', dv: '%/năm' }
+      { k: 'ngay_vay', nhan: 'Ngày vay', ngay: true },
+      { k: 'ngay_den_han_vay', nhan: 'Ngày đến hạn khoản vay', ngay: true, ghi: 'Excel mặc định bằng ngày đáo hạn sổ', tra_ve: true },
+      { k: 'so_tien_vay', nhan: 'Số tiền vay', dv: 'triệu đồng' }, { k: 'ls_vay', nhan: 'LS vay', dv: '%/năm' }
     ],
     phi_bh: [
       { k: 'so_tien_vay', nhan: 'Số tiền vay', dv: 'triệu đồng' }, { k: 'ty_le', nhan: 'Tỷ lệ số tiền được bảo hiểm', dv: '%' },
@@ -3283,17 +3315,36 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     ]
   };
 
+  var LICH_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    '<path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Trình duyệt không có showPicker (Safari iPhone cũ…) → phủ ô ngày ẩn lên nút ngay từ đầu: chạm là mở lịch của máy
+  function co_show_picker() { try { return typeof HTMLInputElement.prototype.showPicker === 'function'; } catch (e) { return false; } }
+  /* Ô ngày dùng chung: ô chữ dd/mm/yyyy + nút lịch (ô <input type="date"> sẵn có của trình duyệt, ẩn). Không thêm thư viện. */
+  function o_ngay(ma, o, khoa) {
+    var v = nhap[ma][o.k] == null ? '' : nhap[ma][o.k], id = 'bt-' + ma + '-' + o.k;
+    var da_sua = o.tra_ve && nhap[ma]['_sua_' + o.k];
+    return '<div class="bt-o bt-o-ngay"><label class="bt-nhan" for="' + id + '">' + h(o.nhan) + ' <small>(dd/mm/yyyy)</small></label>' +
+      '<span class="bt-ngay' + (co_show_picker() ? '' : ' phu') + '">' +
+      '<input type="text" id="' + id + '" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" data-bt="' + ma +
+      '" data-bt-o="' + o.k + '" data-bt-ngay value="' + h(v) + '"' + (khoa ? ' disabled' : '') + '>' +
+      '<span class="bt-lich"><button type="button" class="bt-nut-lich" data-bt-lich="' + o.k + '" aria-label="Chọn ' + h(o.nhan.toLowerCase()) + ' trên lịch"' +
+      (khoa ? ' disabled' : '') + '>' + LICH_SVG + '</button>' +
+      '<input type="date" class="bt-lich-an" tabindex="-1" aria-hidden="true" data-bt-lich-o="' + o.k + '"' + (khoa ? ' disabled' : '') + '></span></span>' +
+      (o.tra_ve ? '<button type="button" class="bt-tra-ve" data-bt-tra-ve="' + o.k + '"' + (da_sua && !khoa ? '' : ' hidden') + '>= ngày đáo hạn sổ</button>' : '') +
+      '<span class="bt-loi" data-bt-loi="' + o.k + '"></span>' + (o.ghi ? '<small class="bt-ghi-o">' + h(o.ghi) + '</small>' : '') + '</div>';
+  }
   function o_nhap(ma, o, khoa) {
+    if (o.ngay) return o_ngay(ma, o, khoa);
     var v = nhap[ma][o.k] == null ? '' : nhap[ma][o.k];
     return '<label class="bt-o"><span class="bt-nhan">' + h(o.nhan) + (o.dv ? ' <small>(' + h(o.dv) + ')</small>' : '') + '</span>' +
-      '<input ' + (o.ngay ? 'type="date"' : 'type="text" inputmode="decimal" autocomplete="off"') + ' data-bt="' + ma + '" data-bt-o="' + o.k +
+      '<input type="text" inputmode="decimal" autocomplete="off" data-bt="' + ma + '" data-bt-o="' + o.k +
       '" value="' + h(v) + '"' + (khoa ? ' disabled' : '') + '>' + '<span class="bt-loi" data-bt-loi="' + o.k + '"></span></label>';
   }
   // Đọc số dương / số nguyên ≥ 1 / LS 0–30; sai → ghi lỗi theo ô
   function doc(ma, k, loi, kieu) {
     var s = nhap[ma][k];
     if (LS.la_trong(s)) { loi[k] = 'Chưa nhập'; return null; }
-    if (kieu === 'ngay') { var n0 = BT.ngay_nhap(s); if (n0 == null) loi[k] = 'Ngày không hợp lệ'; return n0; }
+    if (kieu === 'ngay') { var n0 = BT.ngay_nhap(s); if (n0 == null) loi[k] = BT.LOI_NGAY; return n0; }
     var n = LS.doc_so(String(s).trim());
     if (isNaN(n)) { loi[k] = 'Không phải số'; return null; }
     if (kieu === 'nguyen' && !(Math.floor(n) === n && n >= 1)) { loi[k] = 'Số nguyên ≥ 1'; return null; }
@@ -3340,15 +3391,23 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var x = {
         ngay_gui: doc(ma, 'ngay_gui', loi, 'ngay'), ngay_dao_han: doc(ma, 'ngay_dao_han', loi, 'ngay'),
         so_tien_so: doc(ma, 'so_tien_so', loi, 'duong'), ls_so: doc(ma, 'ls_so', loi, 'ls'),
-        ngay_vay: doc(ma, 'ngay_vay', loi, 'ngay'), so_tien_vay: doc(ma, 'so_tien_vay', loi, 'duong'), ls_vay: doc(ma, 'ls_vay', loi, 'ls')
+        ngay_vay: doc(ma, 'ngay_vay', loi, 'ngay'), ngay_den_han_vay: doc(ma, 'ngay_den_han_vay', loi, 'ngay'),
+        so_tien_vay: doc(ma, 'so_tien_vay', loi, 'duong'), ls_vay: doc(ma, 'ls_vay', loi, 'ls')
       };
       if (x.ngay_gui != null && x.ngay_dao_han != null && !(x.ngay_dao_han > x.ngay_gui)) { loi.ngay_dao_han = 'Phải sau ngày gửi'; x.ngay_dao_han = null; }
-      if (x.ngay_vay != null && x.ngay_dao_han != null && !(x.ngay_vay <= x.ngay_dao_han)) { loi.ngay_vay = 'Không sau ngày đáo hạn sổ'; x.ngay_vay = null; }
-      var dh = x.ngay_dao_han != null ? '<p class="bt-ghi">Ngày đáo hạn khoản vay = ngày đáo hạn sổ: <b>' + h(BT.chu_ngay(x.ngay_dao_han)) + '</b></p>' : '';
-      if (Object.keys(loi).length) return { html: dh + '<p class="bt-cho">Nhập đủ, đúng các ô để tính.</p>', loi: loi };
+      if (x.ngay_den_han_vay != null && x.ngay_dao_han != null && x.ngay_den_han_vay > x.ngay_dao_han) {
+        loi.ngay_den_han_vay = 'Ngày đến hạn khoản vay không được sau ngày đáo hạn sổ'; x.ngay_den_han_vay = null;
+      }
+      if (x.ngay_vay != null && x.ngay_den_han_vay != null && !(x.ngay_vay <= x.ngay_den_han_vay)) {
+        loi.ngay_vay = 'Ngày vay không được sau ngày đến hạn khoản vay'; x.ngay_vay = null;
+      }
+      // Ô ngày chưa hợp lệ (kể cả đang gõ dở, chưa báo đỏ) → không hiện kết quả cũ, để "–"
+      if (Object.keys(loi).length) return { loi: loi, html: '<h3>Kết quả</h3>' + dong_kq(['Số ngày sổ', 'Tiền lãi sổ', 'Số ngày vay', 'Tiền lãi vay',
+        'Lãi sổ − lãi vay', 'Số gốc còn lại trên sổ', 'Số tiền thu lại khi tất toán'].map(function (t) { return [t, '–']; })) +
+        '<p class="bt-cho">Nhập đủ, đúng các ô để tính.</p>' };
       var r = BT.chenh_lech({ ngay_gui: x.ngay_gui, ngay_dao_han: x.ngay_dao_han, so_tien_so: x.so_tien_so, ls_so: x.ls_so / 100,
-        ngay_vay: x.ngay_vay, so_tien_vay: x.so_tien_vay, ls_vay: x.ls_vay / 100 });
-      return { loi: loi, html: dh + '<h3>Kết quả</h3>' + dong_kq([
+        ngay_vay: x.ngay_vay, ngay_den_han_vay: x.ngay_den_han_vay, so_tien_vay: x.so_tien_vay, ls_vay: x.ls_vay / 100 });
+      return { loi: loi, html: '<h3>Kết quả</h3>' + dong_kq([
         ['Số ngày sổ', r.so_ngay_so + ' ngày'], ['Tiền lãi sổ', tien(r.lai_so) + ' tr.đ'],
         ['Số ngày vay', r.so_ngay_vay + ' ngày'], ['Tiền lãi vay', tien(r.lai_vay) + ' tr.đ'],
         ['Lãi sổ − lãi vay', tien(r.chenh_lech) + ' tr.đ', 'bt-so'], ['Số gốc còn lại trên sổ', tien(r.goc_con_lai) + ' tr.đ'],
@@ -3378,7 +3437,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var loi = {}, ma = 'ky_han';
       var N = doc(ma, 'so_ngay', loi, 'nguyen'), B = doc(ma, 'bat_dau', loi, 'ngay');
       if (N != null && N > 36500) { loi.so_ngay = 'Tối đa 36500 ngày'; N = null; }
-      if (N == null || B == null) return { html: '<p class="bt-cho">Nhập số ngày và ngày gửi / giải ngân để tra kỳ hạn.</p>', loi: loi };
+      if (N == null || B == null) return { loi: loi, html: (Object.keys(loi).some(function (k) { return loi[k] !== 'Chưa nhập'; }) ?
+        '<h3>Kết quả</h3>' + dong_kq([['Ngày đáo hạn', '–'], ['Kỳ hạn áp', '–'], ['Số tháng quy đổi', '–']]) : '') +
+        '<p class="bt-cho">Nhập số ngày và ngày gửi / giải ngân để tra kỳ hạn.</p>' };
       var r = BT.ky_han(N, B, du_lieu.BANG_KY_HAN);
       var kq = [['Ngày đáo hạn', BT.chu_ngay(r.ngay_dao_han)],
         ['Kỳ hạn áp', r.ky_han_ap || '–', 'bt-so'], ['Số tháng quy đổi', r.quy_doi_thang]];
@@ -3409,7 +3470,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     ky_han: 'Tra cứu kỳ hạn' };
   var CHU_THICH = {
     quy_doi: 'Quy đổi LS cuối kỳ sang LS định kỳ / trả trước (kỳ hạn tròn tháng). Nhập LS cuối kỳ bằng tay – không lấy từ bảng niêm yết.',
-    chenh_lech: '1 sổ tiết kiệm cầm cố: so lãi sổ với lãi vay tới ngày đáo hạn sổ. Số ngày theo ngày lịch.',
+    chenh_lech: '1 sổ tiết kiệm cầm cố: so lãi sổ với lãi vay. Số ngày theo ngày lịch. Ngày nhập dd/mm/yyyy (gõ 8 chữ số cũng được) hoặc bấm biểu tượng lịch.',
     phi_bh: 'Tỷ lệ phí = mức đầu tiên trong biểu phí có "đến" ≥ số tiền được bảo hiểm.',
     ky_han: 'Quy kỳ hạn lẻ ngày về kỳ hạn áp (chủ yếu cho khoản vay) và tra dòng FTP bán vốn VND tương ứng. App chỉ tra, không tính FTP.'
   };
@@ -3421,6 +3482,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   BT.ve = function (ma, du_lieu) {
     du_lieu_ve = du_lieu;
     dat_mac_dinh(du_lieu);
+    // Thẻ chưa có trong trang = vừa mở tab phụ → ngày mặc định về hôm nay; thẻ đang có = vẽ lại tại chỗ (nạp lại số liệu) → giữ
+    if (!document.querySelector('[data-bt-the="' + ma + '"]')) mo_lai(ma);
     var lech = lech_cua(du_lieu, ma), khoa = lech.length > 0;
     var o = O[ma];
     var form = '<div class="bt-form">' + o.filter(function (x) { return !x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' +
@@ -3446,17 +3509,118 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var k = s.dataset.btLoi, l = r.loi[k];
       // Ô chưa nhập: không tô đỏ (chỉ nhắc ở phần kết quả); ô nhập sai: báo tại ô
       var hien = l && l !== 'Chưa nhập' ? l : '';
+      // Lỗi ngày chỉ báo khi đã rời ô hoặc đã gõ đủ độ dài (đang gõ dở không tô đỏ); ô đi theo ô khác (đến hạn vay) không báo trùng
+      if (hien === BT.LOI_NGAY && !(nhap[ma]['_roi_' + k] || du_do_dai(nhap[ma][k]))) hien = '';
+      if (hien === BT.LOI_NGAY && O_THEO[ma] && O_THEO[ma].o === k && !nhap[ma]['_sua_' + k]) hien = '';
       s.textContent = hien;
       var inp = the.querySelector('[data-bt-o="' + k + '"]');
       if (inp) inp.setAttribute('aria-invalid', hien ? 'true' : 'false');
     });
   }
+  function du_do_dai(v) { var t = String(v == null ? '' : v).trim(); return t.length >= 10 || /^\d{8}$/.test(t); }
+
+  /* Ô đi theo ô khác (19c): ngày đến hạn khoản vay = ngày đáo hạn sổ cho tới khi người dùng sửa; đã sửa → giữ, nút "= ngày đáo hạn sổ" trả về */
+  var O_THEO = { chenh_lech: { o: 'ngay_den_han_vay', theo: 'ngay_dao_han' } };
+  function dong_bo_theo(the, ma) {
+    var t = O_THEO[ma];
+    if (!t) return;
+    if (!nhap[ma]['_sua_' + t.o]) nhap[ma][t.o] = nhap[ma][t.theo] == null ? '' : nhap[ma][t.theo];
+    var inp = the && the.querySelector('[data-bt-o="' + t.o + '"]'), nut = the && the.querySelector('[data-bt-tra-ve="' + t.o + '"]');
+    if (inp && inp.value !== nhap[ma][t.o]) inp.value = nhap[ma][t.o];
+    if (nut) nut.hidden = !nhap[ma]['_sua_' + t.o] || inp.disabled;
+  }
+  /* Mở (lại) tab phụ: ngày vay / ngày gửi – giải ngân về hôm nay (giờ máy, không nhớ lần trước); đến hạn vay bỏ "đã sửa" */
+  var NGAY_HOM_NAY = { chenh_lech: ['ngay_vay'], ky_han: ['bat_dau'] };
+  function mo_lai(ma) {
+    (NGAY_HOM_NAY[ma] || []).forEach(function (k) { nhap[ma][k] = BT.chu_ngay(BT.hom_nay()); delete nhap[ma]['_roi_' + k]; });
+    if (O_THEO[ma]) { delete nhap[ma]['_sua_' + O_THEO[ma].o]; delete nhap[ma]['_roi_' + O_THEO[ma].o]; dong_bo_theo(null, ma); }
+  }
+  // Thẻ đã có trong trang (tab chính chỉ ẩn / hiện, không vẽ lại) → đặt lại + cập nhật ô, kết quả
+  BT.mo_lai_the = function (the) {
+    var ma = the.dataset.btThe;
+    mo_lai(ma);
+    Array.prototype.forEach.call(the.querySelectorAll('[data-bt-o]'), function (i) {
+      var v = nhap[ma][i.dataset.btO] == null ? '' : nhap[ma][i.dataset.btO];
+      if (i.value !== v) i.value = v;
+    });
+    dong_bo_theo(the, ma);
+    cap_nhat(the);
+  };
+  document.addEventListener('lspgd:doi-tab', function (e) {
+    var tab = document.getElementById('tab-' + (e.detail && e.detail.tab));
+    if (tab) Array.prototype.forEach.call(tab.querySelectorAll('[data-bt-the]'), BT.mo_lai_the);
+  });
+
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (!t.dataset || !t.dataset.bt) return;
-    nhap[t.dataset.bt][t.dataset.btO] = t.value;
+    var ma = t.dataset.bt, k = t.dataset.btO;
+    nhap[ma][k] = t.value;
+    if (t.hasAttribute('data-bt-ngay')) delete nhap[ma]['_roi_' + k];   // gõ lại → chờ rời ô / đủ độ dài mới báo lỗi ngày
+    if (O_THEO[ma] && O_THEO[ma].o === k) nhap[ma]['_sua_' + k] = true;
     var the = t.closest('[data-bt-the]');
+    dong_bo_theo(the, ma);
     if (the) cap_nhat(the);
+  });
+  // Rời ô ngày: viết lại dd/mm/yyyy (ngày đúng) và từ đây mới báo lỗi ngày
+  document.addEventListener('focusout', function (e) {
+    var t = e.target;
+    if (!t.dataset || !t.dataset.bt || !t.hasAttribute('data-bt-ngay')) return;
+    var ma = t.dataset.bt, k = t.dataset.btO, n = BT.ngay_nhap(t.value);
+    if (n != null && t.value !== BT.chu_ngay(n)) { t.value = BT.chu_ngay(n); nhap[ma][k] = t.value; }
+    if (!LS.la_trong(t.value)) nhap[ma]['_roi_' + k] = true;
+    var the = t.closest('[data-bt-the]');
+    dong_bo_theo(the, ma);
+    if (the) cap_nhat(the);
+  });
+
+  /* Nút lịch: showPicker() (bọc try/catch); không có / lỗi → phủ ô ngày ẩn lên nút (chạm thẳng vào ô ngày của máy).
+     Lịch mở sẵn ở ngày đang có trong ô; chọn xong → điền về ô chữ dd/mm/yyyy. Không mở được lịch vẫn gõ tay được. */
+  function dat_lich(an, o_chu) {
+    var n = BT.ngay_nhap(o_chu.value);
+    try { an.value = BT.o_ngay(n != null ? n : BT.hom_nay()); } catch (e) { /* bỏ qua */ }
+  }
+  BT.mo_lich = function (nut) {
+    var vo = nut.closest('.bt-ngay'), an = vo && vo.querySelector('.bt-lich-an'), o_chu = vo && vo.querySelector('[data-bt-ngay]');
+    if (!an || !o_chu || o_chu.disabled) return false;
+    dat_lich(an, o_chu);
+    try {
+      if (typeof an.showPicker !== 'function') throw new Error('Không có showPicker');
+      an.showPicker();
+      return true;
+    } catch (e) {
+      vo.classList.add('phu');   // lần sau chạm thẳng vào ô ngày phủ trên nút
+      try { an.focus(); } catch (e2) { /* bỏ qua */ }
+      return false;
+    }
+  };
+  document.addEventListener('click', function (e) {
+    var n = e.target.closest && e.target.closest('[data-bt-lich]');
+    if (n) { BT.mo_lich(n); return; }
+    var tv = e.target.closest && e.target.closest('[data-bt-tra-ve]');
+    if (tv) {
+      var the = tv.closest('[data-bt-the]'), ma = the.dataset.btThe;
+      delete nhap[ma]['_sua_' + tv.dataset.btTraVe];
+      dong_bo_theo(the, ma);
+      cap_nhat(the);
+    }
+  });
+  // Chế độ phủ: chạm vào ô ngày ẩn → đặt sẵn ngày đang có trước khi lịch mở
+  document.addEventListener('focusin', function (e) {
+    var an = e.target;
+    if (!an.classList || !an.classList.contains('bt-lich-an')) return;
+    var vo = an.closest('.bt-ngay');
+    if (vo) dat_lich(an, vo.querySelector('[data-bt-ngay]'));
+  });
+  document.addEventListener('change', function (e) {
+    var an = e.target;
+    if (!an.classList || !an.classList.contains('bt-lich-an')) return;
+    var n = BT.ngay_nhap(an.value), vo = an.closest('.bt-ngay'), o_chu = vo && vo.querySelector('[data-bt-ngay]');
+    if (n == null || !o_chu) return;
+    o_chu.value = BT.chu_ngay(n);
+    var ma = o_chu.dataset.bt, k = o_chu.dataset.btO;
+    nhap[ma]['_roi_' + k] = true;
+    o_chu.dispatchEvent(new Event('input', { bubbles: true }));
   });
   BT._nhap = nhap; // cho trang kiểm thử
 })();
@@ -6734,9 +6898,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (dang_chon && lay_tieu_diem) n.focus();
     });
     LS.nho('tab', ten);
+    var doi = tab_dang !== ten;
     tab_dang = ten;
     cuon_tab();
     ve_dai(); // dải vàng "CV hết hiệu lực" chỉ hiện ở tab có dùng CV đó
+    // Mở lại 1 tab (19c): tab phụ bảng tính đặt lại ngày mặc định hôm nay (LS.BT nghe sự kiện này)
+    if (doi) document.dispatchEvent(new CustomEvent('lspgd:doi-tab', { detail: { tab: ten } }));
   }
   var tab_dang = '';
 
