@@ -969,17 +969,6 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 .kc-luu-y { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--vang); font-size: 13px; font-weight: 600; white-space: pre-line; }
 .kc-cau { margin: 0 0 8px; font-size: 14px; white-space: pre-line; }
 .kc-phu { margin: 0 0 6px; font-size: 13px; color: var(--chu-phu); white-space: pre-line; }
-.kc-tk { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--nen-nhat); font-size: 12px; }
-.kc-tk-ten { margin: 0 0 2px; font-weight: 700; color: var(--chu-phu); }
-.kc-tk-ten small { font-weight: 400; }
-.kc-tk details + details { border-top: 1px solid var(--vien); }
-.kc-tk summary { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
-.kc-tk summary::-webkit-details-marker { display: none; }
-.kc-tk summary::before { content: "›"; font-size: 16px; color: var(--chu-phu); }
-.kc-tk details[open] > summary::before { transform: rotate(90deg); }
-.kc-tk summary span { flex: 1; min-width: 0; }
-.kc-tk summary:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
-.kc-tk-ct { padding: 0 0 8px 18px; }
 
 @media (min-width: 1024px) {
   .kc-nut-nhom { display: none; }
@@ -1318,10 +1307,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       // thiếu → không từ chối, dòng thấu chi chỉ hiện số sàn (không tên / CV sàn) + cảnh báo (COT_TUY_CHON).
       SAN_DAC_THU: { tuy_chon: true, cot: ['ma_san', 'ten', 'san', 'ma_cv', 'nguon'], ls: ['san'] },
       // LSCV_KHCC (MO_TA 4.11, phiên 21): chính sách LS khách hàng cao cấp – tab phụ KHCC. Sheet TÙY CHỌN: thiếu (file cũ) → ẩn tab phụ,
-      // không cảnh báo. cong_thuc: nguyên văn công thức ô LS MIN (chữ) – để tìm ô tham khảo, không để tính.
+      // không cảnh báo. File có thêm cột cong_thuc – app không dùng nên không khai báo (thiếu cũng nạp được).
       LSCV_KHCC: {
         tuy_chon: true,
-        cot: ['thu_tu', 'nhom', 'ma_cv', 'san_pham', 'quy_dinh_ls', 'ls_min', 'ls_min_chu', 'ftp_ban_von', 'can_cu', 'luu_y', 'cong_thuc', 'nguon'],
+        cot: ['thu_tu', 'nhom', 'ma_cv', 'san_pham', 'quy_dinh_ls', 'ls_min', 'ls_min_chu', 'ftp_ban_von', 'can_cu', 'luu_y', 'nguon'],
         ls: ['ls_min'], so: ['thu_tu']
       },
       GOI_GIAM_THEM: { cot: ['ma_goi', 'dieu_kien_giam', 'muc_giam_toi_da', 'ma_cv', 'nguon'], so: ['muc_giam_toi_da'] },
@@ -4477,13 +4466,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       danh_muc_doi_tuong: 'gk_doi_tuong', ma_moi_doi_tuong: 'moi_doi_tuong', du_phong_moi_doi_tuong: 'Mọi đối tượng'
     },
 
-    /* Tab phụ KHCC (MO_TA 4.11): sheet được hiện ở khối "Tham khảo" + cột số, theo thứ tự ưu tiên – 1 ô gốc có ở nhiều sheet
-       thì lấy sheet đứng trước. Không có FTP (chủ đích). loai_tien_chinh / moi_hang_kh: giá trị mặc định, không ghi vào nhãn. */
-    KHCC: {
-      THAM_KHAO: [{ sheet: 'HUY_DONG', cot: 'lai_suat' }, { sheet: 'SAN_LSCV', cot: 'san' }, { sheet: 'LS_THAM_CHIEU', cot: 'gia_tri' }],
-      loai_tien_chinh: 'VND', moi_hang_kh: 'Tất cả'
-    },
-
     /* Doanh nghiệp (LSCV_DN). Chỉ là GIÁ TRỊ KHÓA để nhận dòng; nút hạng / nhóm ngành, nhóm sàn,
        sàn, tên LSCS đều đọc từ file. KHÔNG có ánh xạ nhóm ngành → nhóm sàn ở đây (MO_TA 2.12:
        script ghi LSCV_DN.nhom_san, LSCV_DN.san). */
@@ -4500,8 +4482,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 <script>/* js/khcc.js */
 /* Tab phụ Cho vay › KHCC (phiên 21b, MO_TA 4.11): chính sách LS cho vay từng nhóm khách hàng cao cấp, đọc sheet LSCV_KHCC.
    Chỉ LỌC và XẾP: LS MIN do Excel tính (ls_min) hoặc là chữ của CV (ls_min_chu). Không tính lại, không so sàn.
-   Khối "Tham khảo": ô gốc mà công thức LS MIN trỏ tới và trùng `nguon` của 1 dòng ở sheet tham khảo
-   (danh sách sheet: LS.CAU_HINH_CV.KHCC). FTP không có trong danh sách → không hiện (cột ftp_ban_von đã ghi cơ chế). */
+   LS MIN là công thức → không hiện lại các thành phần (chốt 16/12/2026): số cuối đã đủ, số thành phần thấp hơn dễ gây hiểu nhầm. */
 (function () {
   'use strict';
   var LS = (window.LS = window.LS || {});
@@ -4515,57 +4496,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return ['san_pham', 'quy_dinh_ls', 'ls_min', 'ls_min_chu', 'ftp_ban_von', 'can_cu', 'luu_y'].some(function (c) { return !LS.la_trong(d[c]); });
   }
 
-  /* ---------- Ô gốc trong công thức ---------- */
-  // 'HUY DONG- X'!$C$21 và HUY DONG- X!C21 là cùng 1 ô → so sau khi bỏ nháy và $
-  KC.chuan_o = function (s) {
-    var m = /^(?:'((?:[^']|'')+)'|([^'!]+))!\$?([A-Z]{1,3})\$?(\d+)$/.exec(chuoi(s));
-    return m ? (m[1] ? m[1].replace(/''/g, "'") : m[2]) + '!' + m[3] + m[4] : '';
-  };
-  /* Các ô ĐƠN ở sheet khác, theo thứ tự trong công thức. Nhánh đầu nuốt chữ trong ngoặc kép (="xem A!B1") để không đọc nhầm;
-     vùng ô (SUM(A!B1:B9)) bỏ – không biết LS lấy từ ô nào. */
-  var RE_O = /"(?:[^"]|"")*"|((?:'(?:[^']|'')+'|[\p{L}\p{N}_.]+)!\$?[A-Z]{1,3}\$?\d+)(:\$?[A-Z]{1,3}\$?\d+)?(?![\w(:])/gu;
-  KC.o_trong_cong_thuc = function (ct) {
-    var kq = [], m, s = chuoi(ct);
-    if (s.charAt(0) !== '=') return kq;
-    RE_O.lastIndex = 0;
-    while ((m = RE_O.exec(s))) {
-      var o = m[1] && !m[2] ? KC.chuan_o(m[1]) : '';
-      if (o && kq.indexOf(o) < 0) kq.push(o);
-    }
-    return kq;
-  };
-
-  /* ---------- Khối Tham khảo ---------- */
-  function nhan_ky_han(d) {
-    var tu = d.ky_han_tu, den = d.ky_han_den, dv = d.don_vi_ky_han;
-    if (tu == null) return '';
-    // Dải đúng 1 tháng ([n, n+1)) là LS niêm yết của kỳ hạn n tháng
-    return den === tu + 1 && dv === 'thang' ? LS.nhan_ky_han(tu, dv) : LS.HD.nhan_dai(tu, den, dv);
-  }
-  function khac(v, mac_dinh) { return chuoi(v) && chuoi(v) !== mac_dinh ? chuoi(v) : ''; }
-  var NHAN = {
-    HUY_DONG: function (d, ch) {
-      return [chuoi(d.san_pham), chuoi(d.kenh), nhan_ky_han(d), d.tra_lai ? LS.HD.nhan_tra_lai(d.tra_lai) : '', khac(d.loai_tien, ch.loai_tien_chinh),
-        khac(d.hang_kh, ch.moi_hang_kh), LS.HD.nhan_tien(d.so_tien_tu, d.so_tien_den)];
-    },
-    SAN_LSCV: function (d, ch) { return ['Sàn LSCV', chuoi(d.nhom), nhan_ky_han(d), khac(d.loai_tien, ch.loai_tien_chinh)]; },
-    LS_THAM_CHIEU: function (d) { return [chuoi(d.ten)]; }
-  };
-  // Mỗi ô → tối đa 1 dòng: sheet khai báo trước thắng (1 ô LS huy động vừa ở HUY_DONG vừa là LS tham chiếu)
-  KC.tham_khao = function (du_lieu, cong_thuc) {
-    var ch = LS.CAU_HINH_CV.KHCC, kq = [];
-    KC.o_trong_cong_thuc(cong_thuc).forEach(function (o) {
-      ch.THAM_KHAO.some(function (s) {
-        var d = (du_lieu[s.sheet] || []).filter(function (x) { return !LS.la_trong(x[s.cot]) && KC.chuan_o(x.nguon) === o; })[0];
-        if (!d) return false;
-        var nhan = (NHAN[s.sheet] ? NHAN[s.sheet](d, ch).filter(Boolean).join(' · ') : '') || o;
-        kq.push({ sheet: s.sheet, nhan: nhan, gia_tri: d[s.cot], ma_cv: chuoi(d.ma_cv), nguon: chuoi(d.nguon) });
-        return true;
-      });
-    });
-    return kq;
-  };
-
   /* ---------- Mô hình: nhóm theo thứ tự trong file ---------- */
   KC.mo_hinh = function (du_lieu) {
     var nhom = [], theo = {};
@@ -4577,7 +4507,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       theo[ten].the.push({
         san_pham: chuoi(d.san_pham), quy_dinh_ls: chuoi(d.quy_dinh_ls), ls_min: LS.la_trong(d.ls_min) ? null : d.ls_min,
         ls_min_chu: chuoi(d.ls_min_chu), ftp_ban_von: chuoi(d.ftp_ban_von), can_cu: chuoi(d.can_cu), luu_y: chuoi(d.luu_y),
-        ma_cv: chuoi(d.ma_cv), nguon: chuoi(d.nguon), tham_khao: KC.tham_khao(du_lieu, d.cong_thuc)
+        ma_cv: chuoi(d.ma_cv), nguon: chuoi(d.nguon)
       });
     });
     return nhom;
@@ -4600,13 +4530,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return (chu ? '<p class="kc-phu"><b>Căn cứ:</b> ' + h(chu) + '</p>' : '') + (ma_cv && LS.CC ? LS.CC.canh_html([ma_cv]) : '');
   }
   function xem(nguon) { return LS.BG && nguon ? LS.BG.nut_xem([nguon]) : ''; }
-  function ve_tham_khao(du_lieu, ds) {
-    if (!ds.length) return '';
-    return '<div class="kc-tk"><p class="kc-tk-ten">Tham khảo <small>· bấm để xem căn cứ</small></p>' + ds.map(function (t) {
-      return '<details><summary><span>' + h(t.nhan) + '</span><b>' + f(t.gia_tri) + '</b></summary><div class="kc-tk-ct">' +
-        can_cu_html(t.ma_cv, '') + canh_dc(du_lieu, t.nguon) + '<p class="kc-phu"><b>Ô gốc:</b> ' + h(t.nguon) + '</p>' + xem(t.nguon) + '</div></details>';
-    }).join('') + '</div>';
-  }
   function ve_the(du_lieu, t) {
     var so = t.ls_min != null ? '<p class="kc-ls">' + f(t.ls_min) + '<small> %/năm</small></p>'
       : t.ls_min_chu ? '<p class="kc-ls kc-ls-chu">' + h(t.ls_min_chu) + '</p>' : '<p class="kc-ls">–</p>';
@@ -4614,7 +4537,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       (t.luu_y ? '<p class="kc-luu-y">⚠ ' + h(t.luu_y) + '</p>' : '') +
       (t.quy_dinh_ls ? '<p class="kc-cau">' + h(t.quy_dinh_ls) + '</p>' : '') +
       (t.ftp_ban_von ? '<p class="kc-phu"><b>FTP bán vốn:</b> ' + h(t.ftp_ban_von) + '</p>' : '') +
-      ve_tham_khao(du_lieu, t.tham_khao) + can_cu_html(t.ma_cv, t.can_cu) + canh_dc(du_lieu, t.nguon) + xem(t.nguon) + '</article>';
+      can_cu_html(t.ma_cv, t.can_cu) + canh_dc(du_lieu, t.nguon) + xem(t.nguon) + '</article>';
   }
   /* Vẽ MỌI nhóm; điện thoại ẩn nhóm không chọn bằng CSS, ≥1024px mỗi nhóm 1 cột, hết chỗ thì xuống hàng
      (không cuộn ngang – cột bị khuất dễ làm cán bộ tưởng thiếu nhóm). */
