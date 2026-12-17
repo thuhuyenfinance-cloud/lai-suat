@@ -151,14 +151,13 @@ button { font: inherit; }
 .nut:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
 .nut[disabled] { opacity: 0.5; cursor: default; }
 
-/* ---------- Dải nguồn số liệu (MO_TA 3): bản thử / nạp tay (cam), app hỏng / quá 30 ngày (đỏ), chưa kiểm toàn vẹn (vàng) ---------- */
+/* ---------- Dải nguồn số liệu (MO_TA 3): bản thử (cam), app hỏng / quá 30 ngày (đỏ), chưa kiểm toàn vẹn (vàng) ---------- */
 .dai-nguon { display: flex; flex-direction: column; gap: 6px; margin: 12px 12px 0; }
 .dai-nguon:empty { display: none; }
 .dai { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.4; }
 .dai-cam { background: #FFE2B8; color: #6B3E00; border: 1px solid #F0B562; }
 .dai-do { background: var(--do-nen); color: var(--do); border: 1px solid #E8B4B0; }
 .dai-vang { background: var(--vang); color: #5C4500; border: 1px solid #E8D48A; }
-.lien-ket-dai { margin-left: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* ---------- Màn nhập mật khẩu (bản điện thoại) ---------- */
 .man-mat-khau { max-width: 480px; width: 100%; margin: 0 auto; }
@@ -314,6 +313,18 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   border-radius: var(--bo-goc);
   overflow: hidden;
 }
+/* Bảng chính Huy động: tiêu đề dính khi cuộn trang. Khung không được overflow hidden (mất tác dụng dính).
+   Cạnh trên vuông: tiêu đề bo góc khi dính sẽ lộ hàng số chạy phía sau */
+.hd-bang { overflow: visible; border-radius: 0 0 var(--bo-goc) var(--bo-goc); }
+.hd-dau-dinh {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  overflow: hidden;
+  background: var(--nen-nhat);
+}
+.hd-dau-dinh .bang-ls { table-layout: fixed; min-width: 0; }
+.hd-bang .cot-dinh { white-space: nowrap; }
 .cuon-ngang { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 .bang-ls { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
@@ -503,8 +514,11 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 .bang-cv .nut-ten .ten { font-size: 13px; font-weight: 600; }
 .bang-cv .nut-ten .phu { font-size: 11px; font-weight: 400; color: var(--chu-phu); }
 .bang-cv td { padding: 8px; font-variant-numeric: tabular-nums; }
+/* Ma trận SXKD ngắn hạn: cả ô là nút mở thẻ chi tiết (LS, dưới là NIM) */
+.bang-cv td.o-bam { padding: 0; }
+.bang-cv td.o-bam .nut-o { min-width: 64px; min-height: 44px; padding: 6px 8px; font-weight: inherit; font-family: inherit; }
 .bang-cv td .so { display: block; }
-.bang-cv td .so-phu { display: block; font-size: 11px; color: var(--chu-phu); }
+.bang-cv td .so-phu { display: block; font-size: 11px; font-weight: 400; color: var(--chu-phu); }
 .bang-cv .nut-cot {
   min-height: 32px;
   padding: 0 6px;
@@ -873,6 +887,10 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   cursor: pointer;
 }
 .nut-tab-phu[aria-pressed="true"] { background: var(--chinh-nhat); color: #FFFFFF; border-color: var(--chinh-nhat); }
+.tab-phu + .tab-phu-2 { margin-top: -4px; }
+/* Hàng cấp 2 (Cho vay › Cá nhân): nhẹ hơn cấp 1 để thấy rõ thuộc mục đang chọn ở trên */
+.tab-phu-2 { padding-left: 10px; border-left: 3px solid var(--chinh-nhat); }
+.tab-phu-2 .nut-tab-phu[aria-pressed="true"] { background: var(--nen-nhat); color: var(--chinh); border-color: var(--chinh-nhat); }
 .nut-tab-phu:focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
 
 /* ---------- Bảng tính ---------- */
@@ -955,7 +973,7 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 
 </style>
 <style>/* css/khcc.css */
-/* Tab phụ Cho vay › KHCC (phiên 21b). Màu lấy từ biến ở app.css. */
+/* Tab phụ Cho vay › Cá nhân › KH cao cấp (phiên 21b, 23). Màu lấy từ biến ở app.css. */
 .kc-nut-nhom { margin: 0 0 12px; flex-wrap: wrap; }
 .kc-cot { display: none; min-width: 0; }
 .kc-cot.dang-chon { display: block; }
@@ -982,9 +1000,9 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 <header class="dau">
   <div class="dau-ten">
     <h1>Tra cứu lãi suất</h1>
-    <button type="button" id="nut-so-lieu" class="huy-hieu" aria-expanded="false" aria-controls="bang-so-lieu">Chưa có số liệu</button>
+    <button type="button" id="nut-so-lieu" class="huy-hieu" aria-expanded="false" aria-controls="bang-so-lieu">Đang mở…</button>
   </div>
-  <p id="dong-so-lieu" class="dong-so-lieu">Chưa nạp file</p>
+  <p id="dong-so-lieu" class="dong-so-lieu">Đang mở số liệu…</p>
   <!-- Ô thông báo (phiên 20): điện thoại ngay dưới dòng rà soát; máy tính ≥1024px dùng #tb-mt (dòng riêng dưới hàng đầu trang) -->
   <div id="tb-dt" class="o-thong-bao o-tb-dt" hidden></div>
   <nav class="tabs" role="tablist" aria-label="Chọn tab">
@@ -1004,14 +1022,14 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   <ul id="tt-canh-bao" class="ds-canh-bao" hidden></ul>
   <!-- Khối "Căn cứ" (LS.CC – phiên 15): danh sách CV, hiệu lực, số dòng dùng -->
   <div id="tt-can-cu"></div>
-  <div class="hang-nut">
-    <button type="button" class="nut nut-chinh" data-viec="nap">Nạp file Excel</button>
+  <!-- Nút nạp Excel chỉ có ở chế độ Vỏ / thử: app.js (gan_nap_tay) tạo lúc chạy – app cán bộ không có phần tử nào (phiên 22) -->
+  <div class="hang-nut" id="hang-nut-so-lieu">
     <button type="button" class="nut nut-phu" data-viec="tai-goc" id="nut-tai-goc" disabled>Tải file gốc</button>
     <button type="button" class="nut nut-phu" data-viec="xoa" id="nut-xoa">Xóa số liệu khỏi máy</button>
   </div>
 </section>
 
-<!-- Dải nguồn số liệu: bản thử / file nạp tay (cam), lỗi thật – app hỏng, sai toàn vẹn (đỏ), quá hạn rà soát / không rõ ngày / chưa kiểm toàn vẹn (vàng) -->
+<!-- Dải nguồn số liệu: bản thử (cam), lỗi thật – app hỏng, sai toàn vẹn (đỏ), quá hạn rà soát / không rõ ngày / chưa kiểm toàn vẹn (vàng) -->
 <div id="dai-nguon" class="dai-nguon" aria-live="polite"></div>
 
 <div id="thong-bao" class="thong-bao" aria-live="polite"></div>
@@ -1019,8 +1037,7 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 <main>
   <section id="man-chua-co" class="the man-chua-co" hidden>
     <h2>Chưa có số liệu</h2>
-    <p id="chua-co-loi">Bản này không có số liệu đi kèm. Có thể nạp thử file <b>LAI SUAT_moi.xlsx</b> (đã lưu bằng Excel, kiểm tra OK) – file nạp tay không lưu lên máy.</p>
-    <button type="button" class="nut nut-chinh" data-viec="nap">Nạp file Excel</button>
+    <p id="chua-co-loi"></p>
   </section>
 
   <!-- Bản điện thoại (dien_thoai.js): nhập mã cán bộ + mật khẩu riêng (18MK) – lần đầu, khi chuyển đổi, khi quyền xem đổi -->
@@ -1061,8 +1078,6 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 </main>
 
 <footer class="chan">Số liệu tham khảo nội bộ. Áp dụng theo văn bản hiện hành.</footer>
-
-<input type="file" id="chon-file" accept=".xlsx,.xlsm" hidden>
 
 <!-- Chỗ trống khối số liệu nhúng (chỉ app.html có nội dung) – nguon_so_lieu.js đọc -->
 <script type="application/octet-stream" id="lspgd-nhung"></script>
@@ -1306,13 +1321,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       // SAN_DAC_THU (MO_TA 5.9, phiên 17c): sàn đặc thù (thấu chi…) – khối "SÀN ĐẶC THÙ" của bảng sàn. Sheet TÙY CHỌN:
       // thiếu → không từ chối, dòng thấu chi chỉ hiện số sàn (không tên / CV sàn) + cảnh báo (COT_TUY_CHON).
       SAN_DAC_THU: { tuy_chon: true, cot: ['ma_san', 'ten', 'san', 'ma_cv', 'nguon'], ls: ['san'] },
-      // LSCV_KHCC (MO_TA 4.11, phiên 21): chính sách LS khách hàng cao cấp – tab phụ KHCC. Sheet TÙY CHỌN: thiếu (file cũ) → ẩn tab phụ,
+      // LSCV_KHCC (MO_TA 4.11, phiên 21): chính sách LS khách hàng cao cấp – tab phụ KH cao cấp. Sheet TÙY CHỌN: thiếu (file cũ) → ẩn tab phụ,
       // không cảnh báo. File có thêm cột cong_thuc – app không dùng nên không khai báo (thiếu cũng nạp được).
       LSCV_KHCC: {
         tuy_chon: true,
         cot: ['thu_tu', 'nhom', 'ma_cv', 'san_pham', 'quy_dinh_ls', 'ls_min', 'ls_min_chu', 'ftp_ban_von', 'can_cu', 'luu_y', 'nguon'],
         ls: ['ls_min'], so: ['thu_tu']
       },
+      /* KIEM_TRA_NHAN (phiên 23, MO_TA 4.6): CHỈ lấy nhãn kỳ hạn gốc để HIỂN THỊ ở bảng Huy động – nối HUY_DONG.nguon = sheet_goc!o_goc,
+         đọc nhan_dong_hien_tai. khong_chan: thiếu sheet / thiếu cột / ô lỗi KHÔNG BAO GIỜ chặn nạp, không cảnh báo ở app –
+         dòng không tra được dùng nhãn cũ (chỉ trang xuất nhắc người quản lý, HD.kiem_tra_nhan). */
+      KIEM_TRA_NHAN: { tuy_chon: true, khong_chan: true, cot: ['o_goc', 'sheet_goc', 'nhan_dong_hien_tai'] },
       GOI_GIAM_THEM: { cot: ['ma_goi', 'dieu_kien_giam', 'muc_giam_toi_da', 'ma_cv', 'nguon'], so: ['muc_giam_toi_da'] },
       // tieu_de_nhom, tieu_de_muc, ten_hang_goc, nhom_tien_gui (phiên 19, MO_TA 2.54): cột TÙY CHỌN (COT_TUY_CHON) – tab CC GTCG
       CAM_CO_GTCG: {
@@ -1563,6 +1582,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
       var b = LS.doc_bang(ws);
       var thieu = HD.SHEET[ten].cot.filter(function (c) { return b.tieu_de.indexOf(c) < 0; });
+      if (thieu.length && HD.SHEET[ten].khong_chan) return; // sheet chỉ để hiển thị: coi như không có
       if (thieu.length) {
         bao(loi, ten, null, '', 'Thiếu cột bắt buộc: ' + thieu.join(', ') + '.');
         return; // sheet thiếu cột – không xét tiếp từng dòng, tránh báo lỗi dây chuyền
@@ -1594,6 +1614,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     // 3. Từng dòng: ô lỗi công thức, cột lãi suất 0–30, cột số.
     Object.keys(bang).forEach(function (ten) {
       var dn = HD.SHEET[ten];
+      if (dn.khong_chan) return;
       var cot_ls = dn.ls || [];
       var cot_so = dn.so || [];
       bang[ten].dong.forEach(function (d) {
@@ -1626,8 +1647,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!tt) {
         bao(loi, 'THONG_TIN', null, 'khoa', 'Thiếu dòng "trang_thai_kiem_tra".');
       } else if (LS.la_trong(tt.gia_tri)) {
-        bao(loi, 'THONG_TIN', tt, 'gia_tri', 'Ô trang_thai_kiem_tra trống – file chưa được lưu bằng Excel. ' +
-          'Mở file bằng Excel, để chế độ tính Automatic, bấm Ctrl+S rồi nạp lại.');
+        // Câu dùng chung app + trang xuất: chỉ nêu lỗi + cách sửa file; việc tiếp (chọn lại / nạp lại / báo người quản lý) do nơi gọi ghi
+        bao(loi, 'THONG_TIN', tt, 'gia_tri', 'Ô trang_thai_kiem_tra trống – file chưa được lưu bằng Excel ' +
+          '(mở bằng Excel, để chế độ tính Automatic, bấm Ctrl+S).');
       } else if (!LS.la_o_loi(tt.gia_tri) && String(tt.gia_tri).trim().toUpperCase() !== 'OK') {
         var hong = Object.keys(thong_tin).filter(function (k) {
           var v = thong_tin[k].gia_tri;
@@ -1708,7 +1730,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var cot_so = (dn.ls || []).concat(dn.so || []);
         du_lieu[ten] = bang[ten].dong.map(function (d) {
           var m = {};
-          Object.keys(d).forEach(function (k) { m[k] = d[k]; });
+          // Sheet khong_chan không xét ô lỗi ở bước 3 → ở đây coi ô lỗi như trống
+          Object.keys(d).forEach(function (k) { m[k] = dn.khong_chan && LS.la_o_loi(d[k]) ? null : d[k]; });
           cot_so.forEach(function (c) {
             m[c] = LS.la_trong(d[c]) ? null : LS.doc_so(d[c]);
           });
@@ -1883,7 +1906,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
    - Nhúng (app.html): có khối → luôn dùng số nhúng, bỏ qua mọi bản lưu trên máy.
    - Điện thoại (index.html): dấu "dien_thoai", không khối → phiên 11b (du_lieu.mahoa).
    - Vỏ / thử (app_vo.html, src/): không dấu, không khối → chỉ nạp tay, không lưu gì lên máy.
-   File nạp tay ở mọi chế độ: dải cam, không lưu đè. Phần kiểm tra file dùng chung với trang xuất (kiem_tra_day_du). */
+   Nạp tay chỉ có ở Vỏ / thử (phiên 22): dải cam, không lưu. Phần kiểm tra file dùng chung với trang xuất (kiem_tra_day_du). */
 (function () {
   'use strict';
   var LS = (window.LS = window.LS || {});
@@ -1922,11 +1945,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   };
 
   /* Nút "Tải file gốc" có hiện không (MO_TA 3, 5.7 – phiên 13).
-     - File nạp tay (mọi chế độ) và chế độ Vỏ / thử: luôn hiện – file do chính người xem chọn.
+     - Chế độ Vỏ / thử: luôn hiện – file do chính người xem nạp tay.
      - Nhúng / Điện thoại (số liệu chính thức): chỉ khi lần xuất ghi cho_tai_goc = 'Có'; thiếu trường → ẩn.
      thong_tin_xuat: khối nhúng (doc_khoi().thong_tin) hoặc phần đầu du_lieu.mahoa. */
-  NG.co_nut_tai_goc = function (che_do, nguon, thong_tin_xuat) {
-    if (che_do === 'vo' || nguon === 'tay') return true;
+  NG.co_nut_tai_goc = function (che_do, thong_tin_xuat) {
+    if (che_do === 'vo') return true;
     return !!(thong_tin_xuat && thong_tin_xuat.cho_tai_goc === 'Có');
   };
 
@@ -2748,7 +2771,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var tt = { ban: null, khoa: null, kiem: '', dang_hien: false };
   var luot = 0; // mỗi lần khoi_dong tăng – kết quả của lượt cũ (vd vừa bấm Xóa) bị bỏ qua
 
-  DT.co_ban_luu = function () { return !!(tt.ban && tt.khoa); };
   DT.chu_kiem = function () { return tt.kiem; };
 
   function gio(d) { d = d || DT.gio_may(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -3098,22 +3120,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return true;
   };
 
-  // Nút "Về số liệu chính thức" sau khi nạp tay: giải mã lại bản lưu
-  DT.ve_chinh_thuc = function () {
-    if (!tt.ban || !tt.khoa || !tt.dang_hien) return DT.khoi_dong();
-    return giai_va_kiem(tt.ban.file, khoa_giai(tt.khoa)).then(function (r) { hien(r, ''); return true; }, function () { return DT.khoi_dong(); });
-  };
-
   // Gắn sự kiện (chỉ khi vỏ có các màn này)
   if ($('mk-form')) $('mk-form').addEventListener('submit', gui_mk);
-  if ($('hh-thu-lai')) $('hh-thu-lai').addEventListener('click', function () { LS.cho_nap = DT.khoi_dong(); });
+  if ($('hh-thu-lai')) $('hh-thu-lai').addEventListener('click', function () { LS.cho_nap = LS.APP.mo_so_lieu(DT.khoi_dong); });
 })();
 
 </script>
 <script>/* js/tab_phu.js */
 /* Hàng tab phụ trong 1 tab chính (phiên 19, MO_TA 2.54):
    Huy động [Bảng lãi suất] [Bảng tính quy đổi] · CC GTCG [Quy định] [Tính chênh lệch lãi gửi – lãi vay] ·
-   Cho vay [KH thông thường] [KHCC] [Tính phí BH] (nằm TRÊN [Cá nhân] [Doanh nghiệp], áp cho cả tab).
+   Cho vay [Cá nhân] [Doanh nghiệp] [Tính phí BH], trong Cá nhân có hàng cấp 2 [KH thông thường] [KH cao cấp] (mã nhớ 'cho-vay-cn', phiên 23).
    Nhớ tab phụ đang chọn theo từng tab chính (LS.nho). Tab phụ bị ẩn (thiếu sheet – file cũ) → về tab phụ đầu.
    Chỉ còn 1 tab phụ → không vẽ hàng tab phụ. */
 (function () {
@@ -3128,9 +3144,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var m = LS.nho('tp_' + tab);
     return ds.some(function (x) { return x.ma === m; }) ? m : ds[0].ma;
   };
-  TP.html = function (tab, ds, dang) {
+  TP.html = function (tab, ds, dang, lop) { // lop: lớp CSS thêm (hàng cấp 2)
     if (ds.length < 2) return '';
-    return '<div class="tab-phu" role="group" aria-label="Chọn mục">' + ds.map(function (x) {
+    return '<div class="tab-phu' + (lop ? ' ' + lop : '') + '" role="group" aria-label="Chọn mục">' + ds.map(function (x) {
       return '<button type="button" class="nut-tab-phu" data-tp-tab="' + h(tab) + '" data-tp="' + h(x.ma) + '" aria-pressed="' +
         (x.ma === dang) + '">' + h(x.nhan) + '</button>';
     }).join('') + '</div>';
@@ -3607,8 +3623,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var CHU_THICH = {
     quy_doi: 'Quy đổi LS cuối kỳ sang LS định kỳ / trả trước (kỳ hạn tròn tháng). Nhập LS cuối kỳ bằng tay – không lấy từ bảng niêm yết.',
     chenh_lech: '1 sổ tiết kiệm cầm cố: so lãi sổ với lãi vay. Số ngày theo ngày lịch. Ngày nhập dd/mm/yyyy (gõ 8 chữ số cũng được) hoặc bấm biểu tượng lịch.',
-    phi_bh: 'Tỷ lệ phí = mức đầu tiên trong biểu phí có "đến" ≥ số tiền được bảo hiểm.',
-    ky_han: 'Quy kỳ hạn lẻ ngày về kỳ hạn áp (chủ yếu cho khoản vay) và tra dòng FTP bán vốn VND tương ứng. App chỉ tra, không tính FTP.'
+    ky_han: 'Quy kỳ hạn lẻ ngày về kỳ hạn áp FTP'
   };
   var BANG_TP = { quy_doi: ['QUY_DOI', 'TINH_LAI'], chenh_lech: ['CHENH_LECH_CC'], phi_bh: ['PHI_BH'], ky_han: ['KY_HAN'] };
   var THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy']; // BT.thu: 1 = Chủ nhật … 7 = thứ Bảy (WEEKDAY kiểu 1)
@@ -3625,7 +3640,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var form = '<div class="bt-form">' + o.filter(function (x) { return !x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' +
       (o.some(function (x) { return x.nhom; }) ? '<h3>Tính tiền lãi</h3><div class="bt-form">' +
         o.filter(function (x) { return x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' : '');
-    return '<section class="the bt-the" data-bt-the="' + ma + '"><h2>' + h(TIEU_DE[ma]) + '</h2><p class="bt-mo-ta">' + h(CHU_THICH[ma]) + '</p>' +
+    return '<section class="the bt-the" data-bt-the="' + ma + '"><h2>' + h(TIEU_DE[ma]) + '</h2>' + (CHU_THICH[ma] ? '<p class="bt-mo-ta">' + h(CHU_THICH[ma]) + '</p>' : '') +
       (khoa ? '<div class="dai dai-do" role="alert"><b>Bảng tính lệch với Excel – báo người quản lý.</b> Ô nhập bị khóa.<ul class="bt-lech">' +
         lech.slice(0, 8).map(function (l) { return '<li>' + h(BT.cau_lech(l)) + (l.nguon ? ' <small>(' + h(l.nguon) + ')</small>' : '') + '</li>'; }).join('') +
         '</ul></div>' : '') +
@@ -3866,10 +3881,33 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return kq;
   }
 
+  /* ---------- Nhãn kỳ hạn gốc (phiên 23, MO_TA 4.6) ----------
+     Chữ ở bảng gốc ("1 tuần", "1 tháng"…) = KIEM_TRA_NHAN.nhan_dong_hien_tai của ô HUY_DONG.nguon. CHỈ để hiển thị: kỳ hạn, thứ tự,
+     tra ô vẫn theo HUY_DONG. Không tra được / trống / lỗi → null (dòng đó dùng nhãn cũ). */
+  function chuoi(v) { return typeof v === 'string' ? v.trim() : ''; }
+  function tra_nhan_goc(du_lieu) {
+    var theo = {};
+    (du_lieu.KIEM_TRA_NHAN || []).forEach(function (d) {
+      var k = chuoi(d.sheet_goc) + '!' + chuoi(d.o_goc), n = chuoi(d.nhan_dong_hien_tai);
+      if (n && !theo.hasOwnProperty(k)) theo[k] = n;
+    });
+    return function (nguon) { var k = chuoi(nguon); return theo.hasOwnProperty(k) ? theo[k] : null; };
+  }
+  // Dòng bảng chính không có nhãn gốc → 1 cảnh báo cho người quản lý. Chỉ ở trang Xuất dữ liệu (LS.XUAT): app cán bộ im lặng.
+  HD.kiem_tra_nhan = function (du_lieu) {
+    if (!LS.XUAT) return [];
+    var m = HD.mo_hinh_chinh(du_lieu, []);
+    var thieu = m ? m.dong.filter(function (r) { return !r.co_nhan_goc; }) : [];
+    return thieu.length ? [{ sheet: 'KIEM_TRA_NHAN', dong: null, cot: 'nhan_dong_hien_tai', o: '', o_goc: '',
+      noi_dung: 'Huy động: ' + thieu.length + '/' + m.dong.length + ' kỳ hạn không tra được nhãn ở bảng gốc (' +
+        thieu.map(function (r) { return r.nhan; }).join(', ') + ') – app dùng nhãn rút gọn cho các dòng này, số liệu không ảnh hưởng.' }] : [];
+  };
+  (LS.kiem_tra_them = LS.kiem_tra_them || []).push(HD.kiem_tra_nhan);
+
   /* ---------- Bảng theo kỳ hạn niêm yết (bảng chính, ngoại tệ) ----------
-     ky_han: [{so, dv}]; cot: [{chon(d), du_phong(d)?}]; truong: tên cột giá trị.
+     ky_han: [{so, dv}]; cho_gop: gộp kỳ hạn liền nhau giống hệt (chỉ bảng phụ Ngoại tệ; bảng chính không gộp từ phiên 23); cot: [{chon(d), du_phong(d)?}]; truong: tên cột giá trị.
      Mỗi ô lấy dòng có dải chứa kỳ hạn; không có → null (hiện "–", không lấy kỳ hạn khác). */
-  function dung_bang_ky_han(dong, ky_han, cot, truong) {
+  function dung_bang_ky_han(dong, ky_han, cot, truong, cho_gop) {
     var ds = ky_han.map(function (k) {
       return {
         ky_han: [k],
@@ -3888,7 +3926,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     ds.forEach(function (r) {
       var truoc = gop[gop.length - 1];
       var k = r.ky_han[0];
-      var cung = truoc && !la_kkh(k.so, k.dv) && !la_kkh(truoc.ky_han[0].so, truoc.ky_han[0].dv) &&
+      var cung = cho_gop && truoc && !la_kkh(k.so, k.dv) && !la_kkh(truoc.ky_han[0].so, truoc.ky_han[0].dv) &&
         truoc.ky_han[0].dv === k.dv &&
         truoc.o.every(function (o, i) { return o.gia_tri === r.o[i].gia_tri; });
       if (cung) {
@@ -3928,7 +3966,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var nhom = duy_nhat(chinh.map(function (d) { return d.kenh; }).filter(function (k) { return k !== TAT_CA; }),
       function (k) { return k; });
     // Kỳ hạn niêm yết = kỳ hạn các dòng của kênh đầu tiên (tại quầy); kênh khác tra theo dải.
-    var ky_han = sap_ky_han(chinh.filter(function (d) { return d.kenh === nhom[0]; }));
+    // Mỗi kỳ hạn 1 dòng, ĐÚNG THỨ TỰ DÒNG trong HUY_DONG (không gộp, không tự sắp – phiên 23).
+    var nhan_goc = tra_nhan_goc(du_lieu);
+    var ky_han = duy_nhat(chinh.filter(function (d) { return d.kenh === nhom[0]; })
+      .map(function (d) { return { so: d.ky_han_tu, dv: d.don_vi_ky_han, nguon: d.nguon }; }), function (k) { return k.so + '|' + k.dv; });
 
     var cot = [];
     var can_cu = {};
@@ -3957,8 +3998,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       });
     });
 
-    return { san_pham: sp, loai_tien: TIEN_CHINH, nhom: nhom, cot: cot, can_cu: can_cu,
-      dong: dung_bang_ky_han(chinh, ky_han, cot, 'lai_suat') };
+    var dong = dung_bang_ky_han(chinh, ky_han, cot, 'lai_suat', false);
+    dong.forEach(function (r) {
+      var n = nhan_goc(r.ky_han[0].nguon);
+      r.co_nhan_goc = !!n;
+      if (n) r.nhan = n;
+    });
+    return { san_pham: sp, loai_tien: TIEN_CHINH, nhom: nhom, cot: cot, can_cu: can_cu, dong: dong };
   };
 
   /* ---------- Ngoại tệ tại quầy: kỳ hạn × loại tiền ---------- */
@@ -3974,7 +4020,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         chon: function (d) { return khoa(d) === khoa(m); }
       };
     });
-    return { cot: cot, dong: dung_bang_ky_han(dong, sap_ky_han(dong), cot, 'lai_suat') };
+    return { cot: cot, dong: dung_bang_ky_han(dong, sap_ky_han(dong), cot, 'lai_suat', true) };
   };
 
   /* ---------- Bảng theo dải (trần phụ trội, sản phẩm khác) ----------
@@ -4093,12 +4139,44 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var cc = Object.keys(m.can_cu).map(function (kenh) {
       return h(kenh) + ': ' + m.can_cu[kenh].map(function (ma) { return h(ten_cv(ma)); }).join(', ');
     }).join(' · ');
-    return '<div class="khung-bang"><div class="cuon-ngang"><table class="bang-ls">' +
-      '<thead><tr><th rowspan="' + so_hang_tieu_de + '" class="cot-dinh">Kỳ hạn</th>' + hang1 + '</tr>' +
-      '<tr>' + hang2 + '</tr>' + (co_duoi ? '<tr>' + hang3 + '</tr>' : '') + '</thead>' +
-      '<tbody>' + than + '</tbody></table></div>' +
-      '<p class="chu-thich">Căn cứ: ' + cc + '. "–" = không niêm yết. Kỳ hạn liền nhau cùng mức được gộp 1 dòng. ' +
-      'Vàng = cao nhất dòng. Bấm 1 ô để xem căn cứ.</p></div>';
+    var dau = '<thead><tr><th rowspan="' + so_hang_tieu_de + '" class="cot-dinh">Kỳ hạn</th>' + hang1 + '</tr>' +
+      '<tr>' + hang2 + '</tr>' + (co_duoi ? '<tr>' + hang3 + '</tr>' : '') + '</thead>';
+    // .hd-dau-dinh: bản sao tiêu đề, dính mép trên khi cuộn TRANG (tiêu đề thật nằm trong khung cuộn ngang nên không dính được).
+    // Nằm đè đúng lên tiêu đề thật; khop_tieu_de() chép độ rộng cột + vị trí cuộn ngang. Chưa khớp được → ẩn, còn tiêu đề thật.
+    return '<div class="khung-bang hd-bang"><div class="hd-dau-dinh" aria-hidden="true" hidden><table class="bang-ls">' + dau + '</table></div>' +
+      '<div class="cuon-ngang"><table class="bang-ls">' + dau + '<tbody>' + than + '</tbody></table></div>' +
+      '<p class="chu-thich">Căn cứ: ' + cc + '. Vàng = cao nhất dòng. Bấm 1 ô để xem căn cứ.</p></div>';
+  }
+
+  /* Tiêu đề dính: độ rộng từng cột lấy từ dòng số đầu tiên của bảng thật (đo lại mỗi khi bảng / khung đổi cỡ – xoay máy, mở lại tab,
+     đổi kênh), cuộn ngang đi theo bảng. Đo được 0 (tab đang ẩn) → chờ lần đổi cỡ sau. */
+  var theo_doi = null;
+  function khop_tieu_de(tab) {
+    if (theo_doi) { theo_doi.disconnect(); theo_doi = null; }
+    var bang = tab.querySelector('.hd-bang'), dinh = bang && bang.querySelector('.hd-dau-dinh');
+    if (!dinh || typeof ResizeObserver === 'undefined') return;
+    var cuon = bang.querySelector('.cuon-ngang'), that = cuon.querySelector('table'), sao = dinh.querySelector('table');
+    var dong = that.querySelector('tbody tr');
+    if (!dong) return;
+    function cuon_theo() { dinh.scrollLeft = cuon.scrollLeft; }
+    function do_lai() {
+      var rong = Array.prototype.map.call(dong.children, function (o) { return o.getBoundingClientRect().width; });
+      if (!rong.every(function (r) { return r > 0; })) return;
+      var cu = sao.querySelector('colgroup');
+      if (cu) cu.remove();
+      sao.insertAdjacentHTML('afterbegin', '<colgroup>' + rong.map(function (r) { return '<col style="width:' + r + 'px">'; }).join('') + '</colgroup>');
+      sao.style.width = rong.reduce(function (a, b) { return a + b; }, 0) + 'px';
+      dinh.hidden = false;
+      var hs = sao.tHead.rows, ht = that.tHead.rows;
+      for (var i = 0; i < ht.length; i++) hs[i].style.height = ht[i].getBoundingClientRect().height + 'px';
+      cuon.style.marginTop = -dinh.getBoundingClientRect().height + 'px';
+      cuon_theo();
+    }
+    cuon.addEventListener('scroll', cuon_theo, { passive: true });
+    theo_doi = new ResizeObserver(do_lai);
+    theo_doi.observe(that);
+    theo_doi.observe(cuon);
+    do_lai();
   }
 
   function ve_bang_don(b, tieu_de_cot_dau, ten_bang) {
@@ -4234,6 +4312,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<div class="hd-dau"><h2>' + h(m.san_pham) + ' ' + h(m.loai_tien) + ' · %/năm</h2></div>' + nut +
       ve_bang_chinh(m) + ve_phu(LS.du_lieu) + '</div>' +
       '<aside id="hd-can-cu" class="the can-cu" hidden aria-live="polite"></aside></div>';
+    khop_tieu_de(tab);
   }
 
   document.addEventListener('click', function (e) {
@@ -4480,7 +4559,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
 </script>
 <script>/* js/khcc.js */
-/* Tab phụ Cho vay › KHCC (phiên 21b, MO_TA 4.11): chính sách LS cho vay từng nhóm khách hàng cao cấp, đọc sheet LSCV_KHCC.
+/* Tab phụ Cho vay › Cá nhân › KH cao cấp (sheet LSCV_KHCC; phiên 21b, đổi chỗ + tên phiên 23, MO_TA 4.11): chính sách LS cho vay từng nhóm khách hàng cao cấp, đọc sheet LSCV_KHCC.
    Chỉ LỌC và XẾP: LS MIN do Excel tính (ls_min) hoặc là chữ của CV (ls_min_chu). Không tính lại, không so sàn.
    LS MIN là công thức → không hiện lại các thành phần (chốt 16/12/2026): số cuối đã đủ, số thành phần thấp hơn dễ gây hiểu nhầm. */
 (function () {
@@ -5343,7 +5422,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var h = LS.thoat_html;
   var f = LS.dinh_dang_ls;
   var MAY_TINH = window.matchMedia('(min-width: 1024px)');
-  var trang = { kh: 'ca_nhan', chon: {}, loc_mo: true, hien: 'ls' };
+  var trang = { chon: {}, loc_mo: true };
   var mh_hien = null; // mô hình đang vẽ (để mở thẻ chi tiết)
 
   try {
@@ -5472,7 +5551,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function ve_ma_tran(mh) {
-    var may_tinh = MAY_TINH.matches;
+    // Mỗi ô: LS, dưới là NIM chữ nhỏ (phiên 23 – bỏ nút đổi số [LS] [NIM]). Cột đang chọn (bấm tiêu đề) = kỳ hạn để sắp xếp,
+    // tô dòng đầu, câu tóm tắt và quyết phương án nào có ở kỳ hạn đó. Bấm ô → thẻ chi tiết đúng kỳ hạn ô, KHÔNG đổi cột đang chọn.
     var dau = '<tr><th class="cot-dinh">Phương án</th>' + mh.cot.map(function (c, i) {
       return '<th><button type="button" class="nut-cot" data-ky-han="' + c.tu + '" aria-pressed="' + (i === mh.cot_chon) + '">' + h(c.nhan) + '</button></th>';
     }).join('') + '</tr>';
@@ -5480,18 +5560,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return '<tr class="' + (r.mo ? 'mo' : '') + (r.dau ? ' dong-dau' : '') + '">' + o_ten(r, ri) + r.o.map(function (o, ci) {
         var chon = ci === mh.cot_chon;
         if (!o) return '<td class="' + (chon ? 'cot-chon' : '') + '">–</td>';
-        var la_nim = trang.hien === 'nim' && !may_tinh;
-        var chinh = la_nim ? CV.chu_o('nim', o.nim, trang.chon.sap) : f(o.ls_hien_tai);
-        var phu = may_tinh || (chon && trang.hien !== 'nim') ? (o.nim != null ? 'NIM ' + f(o.nim) : '') : '';
-        return '<td class="' + (chon ? 'cot-chon' : '') + (chon && r.dau ? ' o-cao' : '') + '"><span class="so">' + chinh + '</span>' +
-          (phu ? '<span class="so-phu">' + phu + '</span>' : '') + '</td>';
+        return '<td class="o-bam' + (chon ? ' cot-chon' : '') + (chon && r.dau ? ' o-cao' : '') + '"><button type="button" class="nut-o" data-o-mt="' + ri + ',' + ci + '">' +
+          '<span class="so">' + f(o.ls_hien_tai) + '</span><span class="so-phu">NIM ' + f(o.nim) + '</span></button></td>';
       }).join('') + '</tr>';
     }).join('');
     var san = '<tr class="dong-san"><th scope="row" class="cot-dinh">Sàn LSCV</th>' + mh.san.map(function (v, ci) {
       return '<td class="' + (ci === mh.cot_chon ? 'cot-chon' : '') + '">' + f(v) + '</td>';
     }).join('') + '</tr>';
     return '<div class="khung-bang"><div class="cuon-ngang"><table class="bang-ls bang-cv"><thead>' + dau + '</thead><tbody>' +
-      than + san + '</tbody></table></div><p class="chu-thich">Bấm tiêu đề cột để chọn kỳ hạn. Gói áp đúng mức gói kể cả thấp hơn sàn; sàn để tham khảo. Bấm tên phương án để xem chi tiết.</p></div>';
+      than + san + '</tbody></table></div><p class="chu-thich">Bấm tiêu đề cột để chọn kỳ hạn sắp xếp. Gói áp đúng mức gói kể cả thấp hơn sàn; sàn để tham khảo. Bấm ô để xem chi tiết (có FTP).</p></div>';
   }
 
   /* Chữ trong ô số. NIM trống khi đang sắp theo [NIM cao nhất] → "không có NIM" (CAN_CHOT #7, chốt 26/11/2026:
@@ -5576,8 +5653,31 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return r.lscs_ten || r.bien_do != null ? lscs + ' + biên độ ' + f(r.bien_do) + san : null;
   };
 
-  function ve_chi_tiet(i) {
+  /* FTP bán vốn của dòng LSCV thông thường (LSCV_KHCN không có cột FTP): TRA dòng ban_von VND có sẵn ở sheet FTP giao với dải của dòng –
+     không tính LS − NIM. Dải LSCV phủ ≥2 dải FTP (vd 0–<3T gồm 1–30 ngày và 1–<3T) → liệt kê đủ kèm nhãn dải, không đoán. Gói: đã có ftp_ap_dung. */
+  function tra_ftp(du_lieu, r) {
+    if (r.loai !== 'thong_thuong' || !LS.FTP || !LS.FTP.dong_tra_ky_han) return null;
+    var ds = LS.FTP.dong_tra_ky_han(du_lieu).filter(function (d) {
+      if (d.ftp == null) return false;
+      if (d.don_vi_ky_han === 'ngay') return !r.ky_han_tu; // dải ngày (dưới 1 tháng) chỉ thuộc dòng LSCV bắt đầu từ 0 tháng
+      return !LS.la_kkh(d.ky_han_tu, d.don_vi_ky_han) && giao(d.ky_han_tu, d.ky_han_den, r.ky_han_tu, r.ky_han_den);
+    });
+    return ds.length ? {
+      chu: ds.map(function (d) { return f(d.ftp) + (ds.length > 1 ? ' (' + LS.nhan_dai_ky_han(d.ky_han_tu, d.ky_han_den, d.don_vi_ky_han) + ')' : ''); }).join(' · '),
+      o_goc: ds.map(function (d) { return d.nguon; }).filter(Boolean).join(' · ')
+    } : null;
+  }
+  // Dòng cho thẻ chi tiết của 1 ô ma trận: đúng kỳ hạn của cột ci (lý do làm mờ / hạn gói xét lại theo dòng dữ liệu của ô đó)
+  CV.the_ma_tran = function (du_lieu, mh, ri, ci) {
+    var o = mh && mh.dong[ri] && mh.dong[ri].o && mh.dong[ri].o[ci];
+    if (!o) return null;
+    var r = Object.assign({}, o, { nhan_ky_han: mh.cot[ci].nhan, ftp_tra: tra_ftp(du_lieu, o) });
+    lam_mo(du_lieu, r, mh.chon, null);
+    return r;
+  };
+  function ve_chi_tiet(i, cot) {
     var r = mh_hien && mh_hien.dong[i];
+    if (r && mh_hien.kieu === 'ma_tran') r = CV.the_ma_tran(LS.du_lieu, mh_hien, i, cot == null ? mh_hien.cot_chon : cot);
     if (r) CV.hien_chi_tiet(r);
   }
 
@@ -5597,7 +5697,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     them('LS hiện tại', r.ls_hien_tai != null ? f(r.ls_hien_tai) + ' %/năm' : null);
     if (r.loai === 'thong_thuong') them('LS khi điều chỉnh', CV.cau_khi_dieu_chinh(r));
     them('NIM', r.nim != null ? f(r.nim) : null);
-    them('FTP bán vốn', r.ftp != null ? f(r.ftp) : null);
+    them('FTP bán vốn', r.ftp != null ? f(r.ftp) : r.ftp_tra ? r.ftp_tra.chu : null);
     them(r.nhan_bien_do || 'Biên độ', r.bien_do != null ? f(r.bien_do) : null);
     if (r.loai === 'goi') {
       them('LSCS sau ưu đãi', CV.cau_khi_dieu_chinh(r));
@@ -5635,6 +5735,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
     them('Căn cứ', LS.CC ? LS.CC.chu_ds(ds_cv) : ds_cv.join(', '));
     them('Ô gốc', duy_nhat(r.nguon.map(function (n) { return n.nguon; }).filter(Boolean)).join(' · '));
+    them('Ô gốc FTP', r.ftp_tra ? r.ftp_tra.o_goc : null);
     var dc = canh(r.nguon);
     khung.innerHTML = '<button type="button" class="nut-dong" data-dong-chi-tiet>Đóng</button>' +
       '<p class="cc-tieu-de">' + h(r.ten) + (r.nhan_ky_han ? ' · ' + h(r.nhan_ky_han) : '') + (r.mo ? ' – ' + h(r.ly_do) : '') + '</p>' +
@@ -5652,31 +5753,39 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var tab = document.getElementById('tab-cho-vay');
     if (!tab) return;
     if (!LS.du_lieu) { tab.innerHTML = ''; return; }
-    // Tab phụ (phiên 19): [KH thông thường] [KHCC] [Tính phí BH] – nằm TRÊN [Cá nhân] [Doanh nghiệp], áp cho cả tab;
-    // bộ lọc chỉ ở tab phụ đầu. KHCC ẩn khi file không có dòng LSCV_KHCC (phiên 21b). Phí BH ẩn khi thiếu BANG_TINH_VD / BIEU_PHI_BH (file cũ).
-    var tp = [{ ma: 'so_sanh', nhan: 'KH thông thường' }]; // mã giữ nguyên: là lựa chọn đã nhớ trên máy cán bộ
-    if (LS.KHCC && LS.TP && LS.KHCC.co_tab_phu(LS.du_lieu)) tp.push({ ma: 'khcc', nhan: 'KHCC' });
+    /* Tab phụ 2 cấp (phiên 23): [Cá nhân] [Doanh nghiệp] [Tính phí BH]; Cá nhân chia [KH thông thường] [KH cao cấp].
+       KH cao cấp ẩn khi file không có dòng LSCV_KHCC (phiên 21b) → Cá nhân còn 1 mục, không vẽ hàng cấp 2.
+       Phí BH ẩn khi thiếu BANG_TINH_VD / BIEU_PHI_BH (file cũ). */
+    chuyen_lua_chon_cu();
+    var tp = [{ ma: 'ca_nhan', nhan: 'Cá nhân' }];
+    if (LS.CVDN) tp.push({ ma: 'dn', nhan: 'Doanh nghiệp' });
     if (LS.BT && LS.TP && LS.BT.co_tab_phu(LS.du_lieu, 'phi_bh')) tp.push({ ma: 'phi_bh', nhan: 'Tính phí BH' });
-    var tp_dang = LS.TP ? LS.TP.dang('cho-vay', tp) : 'so_sanh';
+    var tp_dang = LS.TP ? LS.TP.dang('cho-vay', tp) : 'ca_nhan';
     var tp_html = LS.TP ? LS.TP.html('cho-vay', tp, tp_dang) : '';
-    if (tp_dang === 'khcc') { tab.innerHTML = tp_html + LS.KHCC.ve(LS.du_lieu); return; }
     if (tp_dang === 'phi_bh') {
       tab.innerHTML = tp_html + LS.BT.ve('phi_bh', LS.du_lieu);
       LS.BT.tinh_lai_man(tab);
       return;
     }
-    ve_so_sanh(tab, tp_html);
-  }
-  function ve_so_sanh(tab, tp_html) {
-    ve_so_sanh_than(tab);
+    if (tp_dang === 'dn') { LS.CVDN.ve(tab, ''); tab.insertAdjacentHTML('afterbegin', tp_html); return; }
+    var tp2 = [{ ma: 'thuong', nhan: 'KH thông thường' }];
+    if (LS.KHCC && LS.TP && LS.KHCC.co_tab_phu(LS.du_lieu)) tp2.push({ ma: 'khcc', nhan: 'KH cao cấp' });
+    var tp2_dang = LS.TP ? LS.TP.dang('cho-vay-cn', tp2) : 'thuong';
+    if (LS.TP) tp_html += LS.TP.html('cho-vay-cn', tp2, tp2_dang, 'tab-phu-2');
+    if (tp2_dang === 'khcc') { tab.innerHTML = tp_html + LS.KHCC.ve(LS.du_lieu); return; }
+    ve_ca_nhan(tab);
+    // tab-phu.js chỉ có trong app; trang kiểm thử mô hình không nạp → không có hàng tab phụ
     if (tp_html) tab.insertAdjacentHTML('afterbegin', tp_html);
   }
-  function ve_so_sanh_than(tab) {
-    var seg = '<div class="hang-loc" role="group" aria-label="Loại khách hàng">' +
-      [['ca_nhan', 'Cá nhân'], ['dn', 'Doanh nghiệp']].map(function (x) {
-        return '<button type="button" class="nut-loc" data-kh="' + x[0] + '" aria-pressed="' + (trang.kh === x[0]) + '">' + x[1] + '</button>';
-      }).join('') + '</div>';
-    if (trang.kh === 'dn' && LS.CVDN) { LS.CVDN.ve(tab, seg); return; }
+  /* Lựa chọn nhớ trên máy từ vỏ trước phiên 23: tab phụ 'so_sanh' / 'khcc' + cv_trang.kh 'ca_nhan' / 'dn' → mã mới (đổi 1 lần).
+     'phi_bh' dùng chung mã. Chưa nhớ gì → không ghi, dùng mặc định Cá nhân › KH thông thường. */
+  function chuyen_lua_chon_cu() {
+    var cu = LS.TP && LS.nho ? LS.nho('tp_cho-vay') : null;
+    if (cu === 'khcc') { LS.nho('tp_cho-vay', 'ca_nhan'); LS.nho('tp_cho-vay-cn', 'khcc'); }
+    else if (cu === 'so_sanh' || (cu === null && trang.kh === 'dn')) LS.nho('tp_cho-vay', trang.kh === 'dn' ? 'dn' : 'ca_nhan');
+    if ('kh' in trang || 'hien' in trang) { delete trang.kh; delete trang.hien; nho_trang(); }
+  }
+  function ve_ca_nhan(tab) {
     var mh = CV.mo_hinh(LS.du_lieu, trang.chon);
     mh_hien = mh;
     trang.chon = mh.chon; // giữ lựa chọn đã chuẩn hóa
@@ -5687,14 +5796,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         '<button type="button" class="nut nut-chinh nut-xem" data-xem-bang>Xem bảng</button></section>'
       : '<button type="button" class="tom-tat-loc" data-mo-loc><span>' + h(tom_tat(mh)) + '</span><span class="doi">Đổi</span></button>';
     var dieu_khien = '<div class="hang-dk">' +
-      (mh.kieu === 'ma_tran' ? '<div class="chip-nhom hien-so" role="group" aria-label="Hiện số">' +
-        [['ls', 'LS'], ['nim', 'NIM']].map(function (x) {
-          return '<button type="button" class="chip" data-hien="' + x[0] + '" aria-pressed="' + (trang.hien === x[0]) + '">' + x[1] + '</button>';
-        }).join('') + '</div>' : '') +
       '<div class="chip-nhom" role="group" aria-label="Sắp xếp">' + [['ls', 'LS thấp nhất'], ['nim', 'NIM cao nhất']].map(function (x) {
         return '<button type="button" class="chip" data-sap="' + x[0] + '" aria-pressed="' + ((mh.chon.sap || 'ls') === x[0]) + '">' + x[1] + '</button>';
       }).join('') + '</div></div>';
-    tab.innerHTML = '<div class="cv-bo-cuc"><div class="cv-loc">' + seg + loc + '</div>' +
+    tab.innerHTML = '<div class="cv-bo-cuc"><div class="cv-loc">' + loc + '</div>' +
       '<div class="cv-giua">' + dieu_khien + '<p class="cau-tom-tat">' + cau_tom_tat(mh) + '</p>' +
       (mh.kieu === 'ma_tran' ? ve_ma_tran(mh) : ve_danh_sach(mh)) + ve_khoi_bd(mh) + ve_giam_them(mh) + '</div>' +
       '<aside id="cv-chi-tiet" class="the can-cu cv-chi-tiet" hidden aria-live="polite"></aside></div>';
@@ -5712,22 +5817,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   CV.ve_lai = ve; // tab DN (cho_vay_dn.js) gọi khi đổi lựa chọn
-  // Tab Ngành nghề gọi để mở sẵn [Doanh nghiệp]
-  CV.chon_kh = function (kh) { trang.kh = kh; nho_trang(); ve(); };
 
   document.addEventListener('click', function (e) {
     var tab = document.getElementById('tab-cho-vay');
     if (!tab || !tab.contains(e.target)) return;
     var n;
-    if ((n = e.target.closest('[data-kh]'))) { trang.kh = n.dataset.kh; nho_trang(); ve(); return; }
     if ((n = e.target.closest('[data-buoc]'))) {
       trang.chon[n.dataset.buoc] = n.dataset.giaTri;
       if (n.dataset.buoc !== 'tg') delete trang.chon.ky_han;
       ve(); return;
     }
     if ((n = e.target.closest('[data-sap]'))) { trang.chon.sap = n.dataset.sap; ve(); return; }
-    if ((n = e.target.closest('[data-hien]'))) { trang.hien = n.dataset.hien; nho_trang(); ve(); return; }
     if ((n = e.target.closest('[data-ky-han]'))) { trang.chon.ky_han = Number(n.dataset.kyHan); ve(); return; }
+    if ((n = e.target.closest('[data-o-mt]'))) { var oc = n.dataset.oMt.split(','); ve_chi_tiet(Number(oc[0]), Number(oc[1])); return; }
     if ((n = e.target.closest('[data-dong]'))) { ve_chi_tiet(Number(n.dataset.dong)); return; }
     if (e.target.closest('[data-xem-bang]')) { trang.loc_mo = false; nho_trang(); ve(); return; }
     if (e.target.closest('[data-mo-loc]')) { trang.loc_mo = true; nho_trang(); ve(); return; }
@@ -5753,7 +5855,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }, true);
 
   document.addEventListener('lspgd:da-nap', ve);
-  if (LS.TP) LS.TP.dang_ky('cho-vay', ve);
+  if (LS.TP) { LS.TP.dang_ky('cho-vay', ve); LS.TP.dang_ky('cho-vay-cn', ve); }
   if (MAY_TINH.addEventListener) MAY_TINH.addEventListener('change', ve);
 })();
 
@@ -6305,8 +6407,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if ((n = e.target.closest('[data-nn-dn]'))) {
       // Mở tab Cho vay – Doanh nghiệp, đặt sẵn nhóm ngành = nhom_nganh_dn của thẻ
       if (LS.CVDN && LS.CVDN.dat_nhom) LS.CVDN.dat_nhom(n.dataset.nnDn);
-      if (LS.CV && LS.CV.chon_kh) LS.CV.chon_kh('dn');
-      if (LS.TP) LS.TP.chon('cho-vay', 'so_sanh'); // đang ở KHCC / Tính phí BH → về [KH thông thường], nơi có bảng DN
+      if (LS.TP) LS.TP.chon('cho-vay', 'dn'); // đang ở tab phụ nào cũng sang [Doanh nghiệp]
       if (LS.chon_tab) LS.chon_tab('cho-vay');
       return;
     }
@@ -7336,7 +7437,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
 </script>
 <script>/* js/app.js */
-/* Khung app: chuyển tab, nguồn số liệu theo chế độ (MO_TA 3: Nhúng / Điện thoại / Vỏ-thử), nạp tay, thông tin số liệu,
+/* Khung app: chuyển tab, nguồn số liệu theo chế độ (MO_TA 3: Nhúng / Điện thoại / Vỏ-thử), nạp tay (chỉ Vỏ), thông tin số liệu,
    tải file gốc, xóa khỏi máy. Các tab lắng nghe sự kiện "lspgd:da-nap" để vẽ lại khi có số liệu mới. */
 (function () {
   'use strict';
@@ -7345,7 +7446,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var h = LS.thoat_html;
 
   // Trạng thái số liệu đang dùng. LS.du_lieu: { TEN_SHEET: [dòng…] } – các tab đọc từ đây.
-  // nguon: 'nhung' (số nhúng trong app.html) | 'tay' (file nạp tay) | null. bytes: file Excel đang xem (nút Tải file gốc).
+  // nguon: 'nhung' (số nhúng trong app.html) | 'dien_thoai' | 'tay' (file nạp tay – chỉ chế độ Vỏ) | null. bytes: file Excel đang xem (nút Tải file gốc).
   function trang_trong() { return { ten_file: '', ngay_nap: null, thong_tin: null, canh_bao: [], nguon: null, bytes: null, nhung: null }; }
   var trang = trang_trong();
   LS.du_lieu = null;
@@ -7358,6 +7459,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var khoi_nhung = null, loi_khoi = ''; // khối nhúng đọc 1 lần lúc mở: { thong_tin, bytes }
   var kiem_toan_ven = null; // true đã kiểm SHA-256 · false không kiểm được (không có Web Crypto) · null chưa
   var loi_do = ''; // lỗi chặn hiện số (app.html hỏng / bị sửa)
+  var dang_mo = false; // đang mở số liệu (mo_so_lieu) – đầu trang ghi "Đang mở…" thay vì "Chưa có số liệu"
   var dai_ngoai = []; // dải do dien_thoai.js đặt: [['vang'|'do'|'cam'|'xanh', chữ]]
   var dong_phu = ''; // chữ thêm sau "Số liệu ngày …" (vd "đang kiểm tra bản mới")
 
@@ -7438,10 +7540,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (CHE_DO === 'vo') {
       ds.push(['cam', 'Bản thử – không có số liệu chính thức' + (trang.nguon === 'tay'
         ? '. Đang xem file nạp tay – không phải số liệu chính thức' : '') + '. Không lưu gì lên máy này.']);
-    } else if (trang.nguon === 'tay') {
-      ds.push(['cam', 'Đang xem file nạp tay – không phải số liệu chính thức. Không lưu lên máy; mở lại app là về số liệu chính thức.',
-        (CHE_DO === 'nhung' && khoi_nhung) || (CHE_DO === 'dien_thoai' && LS.DT && LS.DT.co_ban_luu())
-          ? ' <button type="button" class="lien-ket-dai" data-viec="ve-nhung">Về số liệu chính thức</button>' : '']);
     }
     ds = ds.concat(dai_ngoai);
     if (trang.nguon === 'nhung' && kiem_toan_ven === false) {
@@ -7457,7 +7555,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (cau_cv) ds.push(['vang', cau_cv]);
     }
     $('dai-nguon').innerHTML = ds.map(function (x) {
-      return '<p class="dai dai-' + x[0] + '"' + (x[0] === 'do' ? ' role="alert"' : '') + '>' + h(x[1]) + (x[2] || '') + '</p>';
+      return '<p class="dai dai-' + x[0] + '"' + (x[0] === 'do' ? ' role="alert"' : '') + '>' + h(x[1]) + '</p>';
     }).join('');
   }
 
@@ -7490,8 +7588,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var dl = $('tt-chi-tiet');
     var ds_cb = $('tt-canh-bao');
     nut.classList.remove('loi', 'canh-bao');
-    // Tải file gốc: số liệu chính thức chỉ khi lần xuất cho phép (cờ cho_tai_goc); nạp tay / bản thử luôn có
-    $('nut-tai-goc').hidden = !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nguon, trang.nhung);
+    // Tải file gốc: số liệu chính thức chỉ khi lần xuất cho phép (cờ cho_tai_goc); bản thử luôn có
+    $('nut-tai-goc').hidden = !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nhung);
     $('nut-tai-goc').disabled = !(LS.du_lieu && trang.bytes);
     ve_dai();
     ve_tb();
@@ -7499,14 +7597,18 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!LS.du_lieu) {
       // Điện thoại quá hạn ngoại tuyến (18MK): số còn trên máy, chỉ tạm ẩn – không ghi "Chưa có số liệu"
       var tam_an = CHE_DO === 'dien_thoai' && $('man-het-han') && !$('man-het-han').hidden;
-      nut.textContent = loi_do ? 'Lỗi số liệu' : tam_an ? 'Tạm ẩn số liệu' : 'Chưa có số liệu';
-      nut.classList.add('loi');
-      dong.textContent = loi_do ? 'Không hiện số – xem dải đỏ' : tam_an ? 'Số liệu tạm ẩn – cần mạng để kiểm tra quyền xem'
+      // Màn nhập mã đang hiện = đã mở xong phần của app, chờ người dùng → không ghi "Đang mở…"
+      var cho_ma = CHE_DO === 'dien_thoai' && $('man-mat-khau') && !$('man-mat-khau').hidden;
+      var mo = dang_mo && !loi_do && !tam_an && !cho_ma;
+      nut.textContent = mo ? 'Đang mở…' : loi_do ? 'Lỗi số liệu' : tam_an ? 'Tạm ẩn số liệu' : 'Chưa có số liệu';
+      if (!mo) nut.classList.add('loi');
+      dong.textContent = mo ? 'Đang mở số liệu…' : loi_do ? 'Không hiện số – xem dải đỏ' : tam_an ? 'Số liệu tạm ẩn – cần mạng để kiểm tra quyền xem'
         : CHE_DO === 'dien_thoai' ? 'Chưa có số liệu trên máy' : 'Chưa nạp file';
-      dl.innerHTML = '<dt>Số liệu</dt><dd>' + (loi_do ? 'Không hiện (lỗi)' : tam_an ? 'Tạm ẩn (quá hạn kiểm tra quyền xem)' : 'Chưa nạp') + '</dd>';
+      dl.innerHTML = '<dt>Số liệu</dt><dd>' + (mo ? 'Đang mở…' : loi_do ? 'Không hiện (lỗi)' : tam_an ? 'Tạm ẩn (quá hạn kiểm tra quyền xem)'
+        : CHE_DO === 'dien_thoai' ? 'Chưa có' : 'Chưa nạp') + '</dd>';
       ds_cb.hidden = true;
       $('tt-can-cu').innerHTML = '';
-      $('man-chua-co').hidden = !!loi_do || CHE_DO === 'dien_thoai';
+      $('man-chua-co').hidden = mo || tam_an || cho_ma;
       return;
     }
 
@@ -7526,7 +7628,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var nguon_chu = trang.nguon === 'nhung'
       ? 'Nhúng trong app.html' + (kiem_toan_ven ? ' (đã kiểm toàn vẹn)' : kiem_toan_ven === false ? ' (chưa kiểm được toàn vẹn)' : '')
       : trang.nguon === 'dien_thoai' ? 'du_lieu.mahoa – lưu trên máy dạng mã hóa'
-      : CHE_DO === 'vo' ? 'File nạp tay – bản thử, không lưu' : 'File nạp tay – không lưu';
+      : 'File nạp tay – bản thử, không lưu';
     var hang = [
       ['Số liệu rà soát ngày', ngay_chu + (rs.so_ngay != null && rs.so_ngay >= 0 ? ' – ' + rs.so_ngay + ' ngày trước' : '')],
       ['Hạn rà soát', (rs.han_ngay ? LS.dinh_dang_ngay(rs.han_ngay) + ' · ' : '') + rs.han + ' ngày, nhắc trước ' + rs.nhac + ' ngày' +
@@ -7570,7 +7672,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (dong) dong.addEventListener('click', function () { thong_bao(''); });
   }
 
+  // Nhúng: cán bộ không sửa được file → "báo người quản lý"; Vỏ (người quản lý thử file) → sửa Excel rồi nạp lại
   function bao_tu_choi(ten_file, ds_loi, ly_do_chung) {
+    var vo = CHE_DO === 'vo';
     var ds = ds_loi.slice(0, SO_LOI_HIEN).map(function (l) {
       return '<li>' + h(l.noi_dung) + '<span class="vi-tri">' + h(LS.vi_tri_loi(l)) + '</span></li>';
     }).join('');
@@ -7578,8 +7682,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     thong_bao(
       '<div class="hop-tb loi" role="alert">' +
       '<button type="button" class="nut-dong">Đóng</button>' +
-      '<h2>Không nạp file ' + h(ten_file) + '</h2>' +
-      (ly_do_chung ? '<p>' + h(ly_do_chung) + '</p>' : '<p>' + ds_loi.length + ' lỗi – sửa trong Excel, lưu lại rồi nạp lại.</p>') +
+      '<h2>' + (vo ? 'Không nạp file ' + h(ten_file) : 'Số liệu trong app không qua kiểm tra – báo người quản lý') + '</h2>' +
+      (ly_do_chung ? '<p>' + h(ly_do_chung) + '</p>' : '<p>' + ds_loi.length + ' lỗi' + (vo ? ' – sửa trong Excel, lưu lại rồi nạp lại.' : ':') + '</p>') +
       (LS.du_lieu ? '<p>App vẫn dùng số liệu cũ: ' + h(trang.ten_file) + '.</p>' : '') +
       (ds ? '<ol class="ds-loi">' + ds + '</ol>' : '') +
       (con > 0 ? '<p>… và ' + con + ' lỗi khác.</p>' : '') +
@@ -7589,7 +7693,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   /* ---------- Nạp ---------- */
   // Đọc + kiểm tra 1 file (LS.NGUON.kiem_tra_day_du – cùng bộ với trang xuất). Chỉ khi hợp lệ mới thay số liệu.
-  // nguon: 'nhung' | 'tay'. Không lưu gì lên máy (MO_TA 3: file nạp tay không lưu đè).
+  // nguon: 'nhung' | 'tay' (chỉ Vỏ). Không lưu gì lên máy.
   function nap_buffer(bytes, ten_file, ngay_nap, nguon) {
     var kq = LS.NGUON.kiem_tra_day_du(bytes);
     if (!kq.hop_le) {
@@ -7649,9 +7753,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }, function () { kiem_toan_ven = false; return nap(); });
   }
 
-  function chon_file() { $('chon-file').click(); }
+  /* Nạp tay – CHỈ chế độ Vỏ / thử (phiên 22). Nút, ô chọn file và xử lý tạo ở đây, không có trong index.html: app cán bộ
+     (Nhúng, Điện thoại) không có phần tử nào để bấm – tránh nạp nhầm file Excel cũ rồi báo khách số cũ. */
+  function gan_nap_tay() {
+    var o = document.createElement('input');
+    o.type = 'file'; o.id = 'chon-file'; o.accept = '.xlsx,.xlsm'; o.hidden = true;
+    o.addEventListener('change', nap_tay);
+    document.body.appendChild(o);
+    [$('hang-nut-so-lieu'), $('man-chua-co')].forEach(function (cho, i) {
+      var n = document.createElement('button');
+      n.type = 'button'; n.className = 'nut nut-chinh'; n.dataset.viec = 'nap'; n.textContent = 'Nạp file Excel';
+      n.addEventListener('click', function () { o.click(); });
+      cho.insertBefore(n, i ? null : cho.firstChild);
+    });
+  }
 
-  $('chon-file').addEventListener('change', function () {
+  function nap_tay() {
     var f = this.files && this.files[0];
     this.value = ''; // cho phép chọn lại cùng file
     if (!f) return;
@@ -7673,11 +7790,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }).catch(function (e) {
       bao_tu_choi(f.name, [], 'Không mở được file: ' + e.message);
     });
-  });
+  }
 
-  // Tải đúng file Excel đang xem (số nhúng hoặc file nạp tay) – để mở bằng Excel
+  // Tải đúng file Excel đang xem (số chính thức khi cờ cho phép, hoặc file nạp tay ở Vỏ) – để mở bằng Excel
   function tai_goc() {
-    if (!trang.bytes || !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nguon, trang.nhung)) return;
+    if (!trang.bytes || !LS.NGUON.co_nut_tai_goc(CHE_DO, trang.nhung)) return;
     LS.NGUON.tai_xuong(trang.bytes, trang.ten_file || 'LAI SUAT_moi.xlsx',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
@@ -7694,8 +7811,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     LS.xoa_het().then(function () {
       thong_bao('<div class="hop-tb ok"><button type="button" class="nut-dong">Đóng</button>' +
         (CHE_DO === 'nhung' ? 'Đã xóa ghi nhớ trên máy. Đang hiện số liệu nhúng.' : 'Đã xóa số liệu khỏi máy.') + '</div>');
-      if (CHE_DO === 'nhung') LS.cho_nap = nap_nhung();
-      else if (CHE_DO === 'dien_thoai') { bo_so_lieu(); LS.cho_nap = LS.DT.khoi_dong(); }
+      if (CHE_DO === 'nhung') LS.cho_nap = mo_so_lieu(nap_nhung);
+      else if (CHE_DO === 'dien_thoai') { bo_so_lieu(); LS.cho_nap = mo_so_lieu(LS.DT.khoi_dong); }
       else bo_so_lieu();
     });
   }
@@ -7703,36 +7820,55 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   document.addEventListener('click', function (e) {
     var nut = e.target.closest('[data-viec]');
     if (!nut) return;
-    if (nut.dataset.viec === 'nap') chon_file();
     if (nut.dataset.viec === 'xoa') xoa_khoi_may();
     if (nut.dataset.viec === 'tai-goc') tai_goc();
-    if (nut.dataset.viec === 've-nhung') {
-      thong_bao('');
-      LS.cho_nap = CHE_DO === 'dien_thoai' ? LS.DT.ve_chinh_thuc() : nap_nhung();
-    }
   });
+
+  /* Mở số liệu chính thức (Nhúng / Điện thoại). "Đang mở…" chỉ trong lúc ham chạy; kết thúc kiểu nào (mở được, dải đỏ, chờ mã,
+     tạm ẩn, lỗi bất ngờ) cũng vẽ lại trạng thái cuối – không để treo. luot_mo: lượt cũ xong sau không tắt chữ của lượt mới. */
+  var luot_mo = 0;
+  function mo_so_lieu(ham) {
+    var me = ++luot_mo;
+    dang_mo = true;
+    ve_thong_tin();
+    return Promise.resolve().then(ham).then(function (kq) {
+      if (me === luot_mo) { dang_mo = false; ve_thong_tin(); }
+      return kq;
+    }, function (e) {
+      if (me !== luot_mo) return false;
+      dang_mo = false;
+      dai_ngoai = [['do', 'Không mở được số liệu (' + (e && e.message ? e.message : e) + ') – đóng app rồi mở lại; vẫn không được thì báo người quản lý.']];
+      ve_thong_tin();
+      return false;
+    });
+  }
 
   /* ---------- Cho bản điện thoại (dien_thoai.js) ---------- */
   LS.APP = {
     nap_kq: function (kq, bytes, ten_file, nguon, thong_tin_xuat) { trang.nhung = thong_tin_xuat || null; return nap_kq(kq, bytes, ten_file, null, nguon); },
     bo_so_lieu: bo_so_lieu,
+    mo_so_lieu: mo_so_lieu,
     ve: ve_thong_tin,
     thong_bao: thong_bao,
     dat_dai: function (ds) { dai_ngoai = ds || []; ve_thong_tin(); },
-    dat_dong_phu: function (chu) { dong_phu = chu || ''; ve_thong_tin(); },
-    dang_xem: function () { return trang.nguon; }
+    dat_dong_phu: function (chu) { dong_phu = chu || ''; ve_thong_tin(); }
   };
 
   /* ---------- Khởi động ---------- */
   chon_tab(LS.nho('tab'));
+  $('chua-co-loi').innerHTML = CHE_DO === 'nhung'
+    ? 'Không mở được số liệu trong app – báo người quản lý.'
+    : CHE_DO === 'dien_thoai'
+      ? 'Kiểm tra mạng (4G / Wi-Fi), đóng app rồi mở lại. Vẫn không được thì báo người quản lý.'
+      : 'Bản này không có số liệu đi kèm. Có thể nạp thử file <b>LAI SUAT_moi.xlsx</b> (đã lưu bằng Excel, kiểm tra OK) – file nạp tay không lưu lên máy.';
   if (CHE_DO === 'nhung') {
     // Bỏ qua mọi bản lưu trên máy (IndexedDB của bản cũ) – luôn dùng số nhúng
     try { khoi_nhung = LS.NGUON.doc_khoi($(LS.NGUON.ID_KHOI).textContent); } catch (e) { loi_khoi = e.message; }
-    LS.cho_nap = nap_nhung(); // Promise – trang kiểm thử chờ
+    LS.cho_nap = mo_so_lieu(nap_nhung); // Promise – trang kiểm thử chờ
   } else if (CHE_DO === 'dien_thoai' && LS.DT) {
-    ve_thong_tin();
-    LS.cho_nap = LS.DT.khoi_dong();
+    LS.cho_nap = mo_so_lieu(LS.DT.khoi_dong);
   } else {
+    if (CHE_DO === 'vo') gan_nap_tay();
     ve_thong_tin();
     LS.cho_nap = Promise.resolve(false);
   }
