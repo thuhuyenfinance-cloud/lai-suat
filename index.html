@@ -514,6 +514,8 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
 .bang-cv .nut-ten .ten { font-size: 13px; font-weight: 600; }
 .bang-cv .nut-ten .phu { font-size: 11px; font-weight: 400; color: var(--chu-phu); }
 .bang-cv td { padding: 8px; font-variant-numeric: tabular-nums; }
+/* Phiên 24b: tiêu đề cột dài hơn ("LS sau đ/c min", "NIM sau đ/c min") → xuống dòng trong ô tiêu đề, không kéo rộng bảng */
+.bang-cv thead th:not(.cot-dinh) { white-space: normal; min-width: 56px; max-width: 84px; line-height: 1.25; }
 /* Ma trận SXKD ngắn hạn: cả ô là nút mở thẻ chi tiết (LS, dưới là NIM) */
 .bang-cv td.o-bam { padding: 0; }
 .bang-cv td.o-bam .nut-o { min-width: 64px; min-height: 44px; padding: 6px 8px; font-weight: inherit; font-family: inherit; }
@@ -557,6 +559,8 @@ main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; text-align: left; }
 
 .canh-doi-chieu { margin: 0 0 8px; padding: 8px; background: var(--cam-nen); color: var(--cam); border-radius: 8px; font-size: 13px; }
+/* Phiên 24b: DOI_CHIEU kết quả "Ghi chú" → lưu ý thường (không ⚠, không màu cảnh báo) */
+.ghi-chu-dc { margin: 0 0 8px; padding: 8px; background: var(--nen); color: var(--chu); border-left: 3px solid var(--vien); border-radius: 4px; font-size: 13px; white-space: pre-line; }
 
 /* Máy tính ≥1024px (MO_TA 4.8): bộ lọc trái (luôn mở) · bảng giữa · chi tiết phải */
 @media (min-width: 1024px) {
@@ -1173,22 +1177,85 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return tu + '–<' + den + 'T';
   };
 
+  /* Dải tháng của sheet Cho vay [tu, den) (phiên 24b, quy ước hợp đồng dữ liệu – MO_TA 11 sửa 2.69): ky_han_tu = 13 nghĩa là
+     "trên 12 tháng" → viết ">12" (">12–<36T", ">12T" khi không có cận trên); ky_han_den = 13 nghĩa là "đến hết 12 tháng"
+     → "≤12T" (từ 0), "6–12T" (từ 6). Chỉ đổi cách viết – lọc / gộp vẫn theo số.
+     ghi_0: giữ cách viết cũ "0–<3T" của nơi trước đây ghi số 0 (ma trận / tên dòng Cá nhân). */
+  LS.dai_thang = function (tu, den, ghi_0) {
+    tu = tu || 0;
+    if (den == null) return tu === 13 ? '>12T' : '≥' + tu + 'T';
+    if (den === 13) return !tu ? '≤12T' : tu === 12 ? '12T' : tu + '–12T';   // (12,13) = đúng 12 tháng
+    if (!tu && !ghi_0) return '<' + den + 'T';
+    return (tu === 13 ? '>12' : tu) + '–<' + den + 'T';
+  };
+
   /* Ô "SHEET!D17" có nằm trong ô_nguồn của DOI_CHIEU không. o_nguon có thể là 1 ô, vùng ("X!D17:D24", "X!B60:F64")
      hoặc nhiều mục cách dấu phẩy ("X!K22, B45" – mục sau không ghi sheet thì cùng sheet mục trước). */
   function so_cot(chu) { return chu.split('').reduce(function (s, c) { return s * 26 + c.charCodeAt(0) - 64; }, 0); }
-  LS.o_trong_vung = function (o, vung) {
+  /* Phiên 24b: mục cách dấu phẩy HOẶC chấm phẩy ("X!C8:C10; Y!F4:F57"). ca_sheet = true: mục chỉ ghi tên sheet ("GOI TD - BDS")
+     = cả sheet (thẻ chi tiết Cho vay giữ cách cũ – trước so chuỗi con nên tên sheet trơn khớp mọi ô của sheet đó); mặc định
+     không khớp (Bảng gốc không tô cả sheet). */
+  LS.o_trong_vung = function (o, vung, ca_sheet) {
     var n = /^(.+)!([A-Z]+)(\d+)$/.exec(String(o == null ? '' : o).trim());
     if (!n) return false;
     var sheet = null;
-    return String(vung == null ? '' : vung).split(',').some(function (phan) {
-      var m = /^(?:(.+)!)?\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/.exec(phan.trim());
-      if (!m) return false;
+    return String(vung == null ? '' : vung).split(/[,;]/).some(function (phan) {
+      phan = phan.trim();
+      var m = /^(?:(.+)!)?\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/.exec(phan);
+      if (!m) {
+        if (ca_sheet && phan && phan.indexOf('!') < 0 && phan === n[1]) return true;
+        return false;
+      }
       sheet = m[1] || sheet;
       if (sheet !== n[1]) return false;
       var c = so_cot(n[2]), r = +n[3];
       var c1 = so_cot(m[2]), r1 = +m[3], c2 = m[4] ? so_cot(m[4]) : c1, r2 = m[5] ? +m[5] : r1;
       return c >= c1 && c <= c2 && r >= r1 && r <= r2;
     });
+  };
+  function ten_cot(c) { var t = ''; while (c > 0) { var m = (c - 1) % 26; t = String.fromCharCode(65 + m) + t; c = (c - m - 1) / 26; } return t; }
+  /* Ô nguồn ghi trong cột nguon của sheet dữ liệu → danh sách ô "SHEET!A1" (phiên 24b – DOI_CHIEU so mọi trường của thẻ).
+     Nhận: "X!K7", vùng "X!B60:F64" (≤ 400 ô thì trải ra, lớn hơn lấy 2 góc), nhiều tham chiếu trong 1 câu
+     ("X!L7 (…); …: Y (THONG THUONG!D44)"), và phần "(dòng 7: NIM K; biên độ N, W; LS sau Q, Z; NIM sau T, AC)" do script ghi
+     = các cột liệt kê ở cùng dòng 7, cùng sheet với tham chiếu đứng trước. */
+  LS.o_cua_nguon = function (nguon) {
+    var t = String(nguon == null ? '' : nguon), kq = [], rx = /([^!;,():]+)!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?/g, m, sheet = null;
+    var them = function (sh, c, r) { var o = sh + '!' + ten_cot(c) + r; if (kq.indexOf(o) < 0) kq.push(o); };
+    while ((m = rx.exec(t))) {
+      sheet = m[1].trim();
+      var c1 = so_cot(m[2]), r1 = +m[3], c2 = m[4] ? so_cot(m[4]) : c1, r2 = m[5] ? +m[5] : r1;
+      if ((c2 - c1 + 1) * (r2 - r1 + 1) <= 400) { for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) them(sheet, c, r); }
+      else { them(sheet, c1, r1); them(sheet, c2, r2); }
+      var sau = t.slice(rx.lastIndex), d = /^\s*\(dòng\s+(\d+)\s*:([^)]*)\)/.exec(sau);
+      if (d) d[2].split(';').forEach(function (p) {
+        var cuoi = /([A-Z]{1,3}(?:\s*,\s*[A-Z]{1,3})*)\s*$/.exec(p.trim());
+        if (cuoi) cuoi[1].split(',').forEach(function (cc) { them(sheet, so_cot(cc.trim()), +d[1]); });
+      });
+    }
+    return kq;
+  };
+  // Có ô nào của danh sách nguồn nằm trong o_nguon của 1 dòng DOI_CHIEU không
+  LS.nguon_trong_vung = function (ds_nguon, vung, ca_sheet) {
+    return [].concat(ds_nguon).some(function (n) {
+      return LS.o_cua_nguon(n).some(function (o) { return LS.o_trong_vung(o, vung, ca_sheet); });
+    });
+  };
+  /* ket_qua_doi_chieu = "Ghi chú" (không phân biệt hoa / thường, bỏ khoảng trắng) → ghi chú theo ô ("Lưu ý: …", không ⚠);
+     giá trị khác / trống → cảnh báo cần đối chiếu như cũ. */
+  LS.la_ghi_chu_dc = function (d) {
+    return String(d && d.ket_qua_doi_chieu != null ? d.ket_qua_doi_chieu : '').normalize('NFC').replace(/\s+/g, '').toLowerCase() === 'ghichú';
+  };
+  /* Phiên 24b-bis: ket_qua_doi_chieu BẮT ĐẦU bằng "Xong" (không phân biệt hoa / thường, bỏ khoảng trắng đầu; vd "Xong: Không sai")
+     = người quản lý đã trả lời → dòng KHÔNG hiện ở đâu (thẻ chi tiết, Bảng gốc). Giữ dòng trong file để F5 không sinh lại. */
+  LS.la_xong_dc = function (d) {
+    return /^xong/.test(String(d && d.ket_qua_doi_chieu != null ? d.ket_qua_doi_chieu : '').normalize('NFC').replace(/^\s+/, '').toLowerCase());
+  };
+  // Các dòng DOI_CHIEU còn hiện (bỏ dòng "Xong…") – mọi chỗ đọc DOI_CHIEU đi qua hàm này
+  LS.doi_chieu_mo = function (du_lieu) {
+    return ((du_lieu && du_lieu.DOI_CHIEU) || []).filter(function (d) { return !LS.la_xong_dc(d); });
+  };
+  LS.html_ghi_chu_dc = function (ds) {
+    return ds.filter(LS.la_ghi_chu_dc).map(function (d) { return '<p class="ghi-chu-dc">Lưu ý: ' + LS.thoat_html(d.van_de) + '</p>'; }).join('');
   };
 
   /* ---------- Byte ↔ base64 / hex, SHA-256 (Xuất dữ liệu – MO_TA 5.7) ---------- */
@@ -3193,6 +3260,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return BT.ngay(t.getFullYear(), t.getMonth() + 1, t.getDate());
     }
     if (typeof v === 'number' && isFinite(v) && v >= 61) return Math.floor(v) - 25569;
+    // Dạng chữ (phiên 24b): "dd/mm/yyyy", "ddmmyyyy", "yyyy-mm-dd" (có thể kèm giờ "…T00:00:00") – đọc theo lịch, không qua múi giờ
+    if (typeof v === 'string') return BT.ngay_nhap(v.trim().replace(/^(\d{4}-\d{2}-\d{2})[T ][\d:.]+Z?$/, '$1'));
     return null;
   };
   /* Ô ngày (phiên 19c – MỘT hàm đọc cho mọi ô ngày): dd/mm/yyyy, d/m/yyyy, ddmmyyyy (8 chữ số – bàn phím số điện thoại
@@ -3212,6 +3281,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   BT.o_ngay = function (n) { var c = BT.y_m_d(n); return c[0] + '-' + String(c[1]).padStart(2, '0') + '-' + String(c[2]).padStart(2, '0'); };
   BT.chu_ngay = function (n) { var c = BT.y_m_d(n); return String(c[2]).padStart(2, '0') + '/' + String(c[1]).padStart(2, '0') + '/' + c[0]; };
   BT.hom_nay = function (d) { d = d || new Date(); return BT.ngay(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+  /* EDATE(ngày, k) (phiên 24b): cộng k tháng; ngày không có trong tháng đích → ngày cuối tháng đó
+     (31/01 + 1T → 28/02 hoặc 29/02; 30/08 + 6T → 28/02 / 29/02). Không dời ngày nghỉ. */
+  BT.edate = function (n, k) {
+    var c = BT.y_m_d(n), t = c[0] * 12 + (c[1] - 1) + k, y = Math.floor(t / 12), m = t - y * 12 + 1;
+    var cuoi = BT.y_m_d(BT.ngay(y, m + 1, 1) - 1)[2];
+    return BT.ngay(y, m, Math.min(c[2], cuoi));
+  };
   // WEEKDAY(ngày, 1): Chủ nhật = 1 … Thứ 7 = 7
   BT.thu = function (n) { return new Date(n * MS).getUTCDay() + 1; };
   // DATEDIF(a, b, "m"): số tháng tròn = chênh năm × 12 + chênh tháng, trừ 1 khi ngày-trong-tháng của b < của a
@@ -3239,15 +3315,20 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       ls_tra_truoc: BT.rounddown(L * 100 / (100 + L * K * 30 / 365), 2)
     };
   };
-  // "BẢNG TÍNH LÃI" (quy ước 30/365): so_tien (L37), K, L của bảng quy đổi, ls_tra_truoc (O32), ls_gui_lai (M39, số thập phân)
-  BT.tinh_lai = function (so_tien, K, L, ls_tra_truoc, ls_gui_lai) {
-    var lai_cuoi_ky = so_tien * (L / 100) * K * 30 / 365;              // N37 = L37*M37*K32*30/365, M37 = L32/100
-    var lai_tra_truoc = so_tien * (ls_tra_truoc / 100) * K * 30 / 365;   // N38 = L37*M38*K32*30/365, M38 = O32/100
-    var lai_cua_lai = lai_tra_truoc * ls_gui_lai * K * 30 / 365;         // N39 = L39*M39*K32*30/365, L39 = N38
+  /* "BẢNG TÍNH LÃI": so_tien (L37), K, L của bảng quy đổi, ls_tra_truoc (O32), ls_gui_lai (M39, số thập phân).
+     N = số ngày thực tế (L44 = L43−L42, L43 = EDATE(L42; K32) – file đã vá phiên 24a); không có N (file cũ) → quy ước K×30.
+     Số ngày D thay cho K32*30 ở cả 4 công thức – bản cũ là trường hợp D = K×30. */
+  BT.tinh_lai = function (so_tien, K, L, ls_tra_truoc, ls_gui_lai, N) {
+    var D = N == null ? K * 30 : N;
+    var lai_cuoi_ky = so_tien * (L / 100) * D / 365;                   // N37 = L37*M37*L44/365 (cũ: *K32*30/365), M37 = L32/100
+    var lai_tra_truoc = so_tien * (ls_tra_truoc / 100) * D / 365;        // N38 = L37*M38*L44/365, M38 = O32/100
+    var lai_cua_lai = lai_tra_truoc * ls_gui_lai * D / 365;              // N39 = L39*M39*L44/365, L39 = N38
     var tong = lai_tra_truoc + lai_cua_lai;                              // N40 = N38+N39
     return { lai_cuoi_ky: lai_cuoi_ky, lai_tra_truoc: lai_tra_truoc, lai_cua_lai: lai_cua_lai, tong: tong,
-      ls_thuc_nhan_nam: tong * 365 / (so_tien * K * 30) };               // O41 = N40*365/(L37*K32*30)
+      ls_thuc_nhan_nam: tong * 365 / (so_tien * D) };                    // O41 = N40*365/(L37*L44)
   };
+  // Ngày đến hạn + số ngày thực tế (L43, L44) từ ngày gửi (L42) và kỳ hạn K (K32)
+  BT.ngay_den_han = function (ngay_gui, K) { var d = BT.edate(ngay_gui, K); return { ngay_den_han: d, so_ngay: d - ngay_gui }; };
   // GTCG "TÍNH CHÊNH LỆCH VAY STK" (1 sổ): ngày = số ngày lịch; LS số thập phân (như ô L4, L5)
   BT.chenh_lech = function (x) {
     var so_ngay_so = x.ngay_dao_han - x.ngay_gui;                        // J4 = I4-H4
@@ -3300,11 +3381,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     QUY_DOI: { nhap: { ky_han_thang: 'so', ls_cuoi_ky: 'so', dinh_ky_thang: 'so' }, kq: { ls_dinh_ky: 'dung', ls_tra_truoc: 'dung' },
       tinh: function (x) { return BT.quy_doi(x.ky_han_thang, x.ls_cuoi_ky, x.dinh_ky_thang); } },
     // Bảng tính lãi dùng kỳ hạn, LS cuối kỳ của bảng quy đổi (ví dụ 1) – như ô K32, L32, O32 trong Excel
+    // File đã vá phiên 24a: ví dụ có ngay_gui → kiểm thêm ngay_den_han, so_ngay và lãi theo số ngày (them_khi). Tự kiểm dùng ĐÚNG ngày gửi
+    // trong ví dụ (không dùng hôm nay). File cũ (không có ngay_gui) → kiểm kiểu 30/365 như trước.
     TINH_LAI: { can: 'QUY_DOI', nhap: { so_tien: 'so', ls_gui_lai: 'so' },
       kq: { lai_cuoi_ky: 'so', lai_tra_truoc: 'so', lai_cua_lai: 'so', tong: 'so', ls_thuc_nhan_nam: 'so' },
+      them_khi: 'ngay_gui', nhap_them: { ngay_gui: 'ngay' }, kq_them: { ngay_den_han: 'ngay', so_ngay: 'so' },
       tinh: function (x, q) {
         var r = BT.quy_doi(q.ky_han_thang, q.ls_cuoi_ky, q.dinh_ky_thang);
-        return BT.tinh_lai(x.so_tien, q.ky_han_thang, q.ls_cuoi_ky, r.ls_tra_truoc, x.ls_gui_lai);
+        var nd = x.ngay_gui != null ? BT.ngay_den_han(x.ngay_gui, q.ky_han_thang) : null;
+        var t = BT.tinh_lai(x.so_tien, q.ky_han_thang, q.ls_cuoi_ky, r.ls_tra_truoc, x.ls_gui_lai, nd ? nd.so_ngay : null);
+        if (nd) { t.ngay_den_han = nd.ngay_den_han; t.so_ngay = nd.so_ngay; }
+        return t;
       } },
     PHI_BH: { sheet: 'BIEU_PHI_BH', nhap: { so_tien_vay: 'so', so_ngay_vay: 'so', ty_le_min: 'so' },
       kq: { so_tien_bh: 'so', ty_le_phi: 'so', phi_bh: 'so', tuong_duong_ls_nam: 'so' },
@@ -3361,16 +3448,18 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
       ds_vd.forEach(function (vd) {
         var r = g[ma][vd], x = {}, thieu = [];
-        Object.keys(k.nhap).forEach(function (t) {
-          x[t] = r[t] ? doc_gia_tri(r[t].gia_tri, k.nhap[t]) : null;
+        var them = k.them_khi && r[k.them_khi];
+        var nhap_vd = them ? Object.assign({}, k.nhap, k.nhap_them) : k.nhap, kq_vd = them ? Object.assign({}, k.kq, k.kq_them) : k.kq;
+        Object.keys(nhap_vd).forEach(function (t) {
+          x[t] = r[t] ? doc_gia_tri(r[t].gia_tri, nhap_vd[t]) : null;
           if (x[t] == null) thieu.push(t);
         });
         if (q) Object.keys(q).forEach(function (t) { if (q[t] == null) thieu.push(k.can + '.' + t); });
         if (thieu.length) { bao(vd, thieu.join(', '), null, null, 'so', r[Object.keys(r)[0]], 'Ví dụ thiếu ô nhập: ' + thieu.join(', ')); return; }
         var t;
         try { t = k.tinh(x, q, du_lieu); } catch (e) { bao(vd, '', null, null, 'so', null, 'Lỗi tính: ' + e.message); return; }
-        Object.keys(k.kq).forEach(function (ten) {
-          var kieu = k.kq[ten], d = r[ten];
+        Object.keys(kq_vd).forEach(function (ten) {
+          var kieu = kq_vd[ten], d = r[ten];
           var ex = d ? doc_gia_tri(d.gia_tri, kieu) : null;
           if (!khop(t[ten], ex, kieu)) bao(vd, ten, t[ten], ex, kieu, d, d ? '' : 'Thiếu dòng kết quả ' + ten);
         });
@@ -3400,6 +3489,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   BT.mac_dinh = function (du_lieu, ma, ten) {
     var d = (du_lieu.BANG_TINH_VD || []).filter(function (x) { return chu(x.ma_bang) === ma && chu(x.ten_bien) === ten; })[0];
     return d ? so(d.gia_tri) : null;
+  };
+  /* File đã vá bảng tính ngày gửi (phiên 24a): BANG_TINH_VD có dòng TINH_LAI.ngay_gui. Chưa vá → bảng tính lãi kiểu cũ 30/365,
+     không hiện ô ngày; trang xuất nhắc (tick). */
+  BT.theo_ngay = function (du_lieu) {
+    return ((du_lieu || {}).BANG_TINH_VD || []).some(function (x) { return chu(x.ma_bang) === 'TINH_LAI' && chu(x.ten_bien) === 'ngay_gui'; });
   };
   function nguon_bang(du_lieu, ds_ma) {
     return (du_lieu.BANG_TINH_VD || []).filter(function (x) { return ds_ma.indexOf(chu(x.ma_bang)) >= 0; }).map(function (x) { return x.nguon; });
@@ -3434,6 +3528,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     nhap.phi_bh.ty_le = t == null ? '' : so_chu(t * 100);
     if (!nhap.chenh_lech.ngay_vay) nhap.chenh_lech.ngay_vay = BT.chu_ngay(BT.hom_nay());
     if (!nhap.ky_han.bat_dau) nhap.ky_han.bat_dau = BT.chu_ngay(BT.hom_nay());
+    if (!nhap.quy_doi.ngay_gui) nhap.quy_doi.ngay_gui = BT.chu_ngay(BT.hom_nay());
   }
   function so_chu(n) { return String(Number(n.toPrecision(12))); }
 
@@ -3449,7 +3544,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var O = {
     quy_doi: [
       { k: 'K', nhan: 'Kỳ hạn', dv: 'tháng' }, { k: 'L', nhan: 'LS cuối kỳ', dv: '%/năm' }, { k: 'M', nhan: 'Định kỳ trả lãi', dv: 'tháng' },
-      { k: 'so_tien', nhan: 'Số tiền gửi', dv: 'triệu đồng', nhom: 'lai' }, { k: 'ls_gui_lai', nhan: 'LS gửi lại khoản lãi nhận trước', dv: '%/năm', nhom: 'lai' }
+      { k: 'so_tien', nhan: 'Số tiền gửi', dv: 'triệu đồng', nhom: 'lai' }, { k: 'ls_gui_lai', nhan: 'LS gửi lại khoản lãi nhận trước', dv: '%/năm', nhom: 'lai' },
+      { k: 'ngay_gui', nhan: 'Ngày gửi', ngay: true, nhom: 'lai', chi_theo_ngay: true }
     ],
     chenh_lech: [
       { k: 'ngay_gui', nhan: 'Ngày gửi (phát hành sổ)', ngay: true }, { k: 'ngay_dao_han', nhan: 'Ngày đáo hạn sổ', ngay: true },
@@ -3525,9 +3621,23 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var loi2 = {};
       var T = doc(ma, 'so_tien', loi2, 'duong'), G = doc(ma, 'ls_gui_lai', loi2, 'ls');
       if (co_tien) Object.keys(loi2).forEach(function (k) { loi[k] = loi2[k]; });
-      if (T != null && G != null) {
-        var r = BT.tinh_lai(T, K, L, q.ls_tra_truoc, G / 100);
-        html += '<h3>Bảng tính lãi <small>(quy ước 30/365 như bảng gốc)</small></h3>' + dong_kq([
+      // File đã vá: ngày gửi (mặc định hôm nay) → ngày đến hạn (EDATE) + số ngày thực tế N, hiện cả khi chưa nhập số tiền
+      var theo_ngay = BT.theo_ngay(du_lieu_ve || LS.du_lieu), nd = null;
+      if (theo_ngay) {
+        var NG = doc(ma, 'ngay_gui', loi, 'ngay');
+        if (loi.ngay_gui === 'Chưa nhập') loi.ngay_gui = 'Nhập ngày gửi (dd/mm/yyyy)';   // ô trống: báo tại ô (có mặc định hôm nay – trống là do xóa)
+        nd = NG != null ? BT.ngay_den_han(NG, K) : null;
+        html += '<h3>Ngày đến hạn</h3>' + dong_kq([
+          ['Ngày đến hạn', nd ? BT.chu_ngay(nd.ngay_den_han) + ' (' + THU[BT.thu(nd.ngay_den_han) - 1] + ')' : '–', 'bt-so'],
+          ['Số ngày thực tế', nd ? nd.so_ngay + ' ngày' : '–']]);
+      }
+      if (theo_ngay && !nd) {
+        html += '<h3>Bảng tính lãi</h3>' + dong_kq(['Lãi cuối kỳ (gửi LS cuối kỳ)', 'Lãi trả trước', 'Lãi của khoản lãi nhận trước (gửi lại)',
+          'Tổng lãi trả trước + lãi gửi lại', 'LS thực nhận quy năm'].map(function (t) { return [t, '–']; })) +
+          '<p class="bt-cho">Nhập đúng ngày gửi (dd/mm/yyyy) để tính tiền lãi.</p>';
+      } else if (T != null && G != null) {
+        var r = BT.tinh_lai(T, K, L, q.ls_tra_truoc, G / 100, nd ? nd.so_ngay : null);
+        html += '<h3>Bảng tính lãi <small>(' + (nd ? 'theo số ngày thực tế, chia 365 như bảng gốc' : 'quy ước 30/365 như bảng gốc') + ')</small></h3>' + dong_kq([
           ['Lãi cuối kỳ (gửi LS cuối kỳ)', tien(r.lai_cuoi_ky) + ' tr.đ'],
           ['Lãi trả trước', tien(r.lai_tra_truoc) + ' tr.đ'],
           ['Lãi của khoản lãi nhận trước (gửi lại)', tien(r.lai_cua_lai) + ' tr.đ'],
@@ -3636,7 +3746,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     // Thẻ chưa có trong trang = vừa mở tab phụ → ngày mặc định về hôm nay; thẻ đang có = vẽ lại tại chỗ (nạp lại số liệu) → giữ
     if (!document.querySelector('[data-bt-the="' + ma + '"]')) mo_lai(ma);
     var lech = lech_cua(du_lieu, ma), khoa = lech.length > 0;
-    var o = O[ma];
+    // Ô chỉ có ở file đã vá (ngày gửi): file cũ → ẩn hẳn
+    var theo_ngay = BT.theo_ngay(du_lieu);
+    var o = O[ma].filter(function (x) { return !x.chi_theo_ngay || theo_ngay; });
     var form = '<div class="bt-form">' + o.filter(function (x) { return !x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' +
       (o.some(function (x) { return x.nhom; }) ? '<h3>Tính tiền lãi</h3><div class="bt-form">' +
         o.filter(function (x) { return x.nhom; }).map(function (x) { return o_nhap(ma, x, khoa); }).join('') + '</div>' : '');
@@ -3713,7 +3825,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (nut) nut.hidden = !nhap[ma]['_sua_' + t.o] || inp.disabled;
   }
   /* Mở (lại) tab phụ: ngày vay / ngày gửi – giải ngân về hôm nay (giờ máy, không nhớ lần trước); đến hạn vay bỏ "đã sửa" */
-  var NGAY_HOM_NAY = { chenh_lech: ['ngay_vay'], ky_han: ['bat_dau'] };
+  var NGAY_HOM_NAY = { chenh_lech: ['ngay_vay'], ky_han: ['bat_dau'], quy_doi: ['ngay_gui'] };
   function mo_lai(ma) {
     (NGAY_HOM_NAY[ma] || []).forEach(function (k) { nhap[ma][k] = BT.chu_ngay(BT.hom_nay()); delete nhap[ma]['_roi_' + k]; });
     if (O_THEO[ma]) { delete nhap[ma]['_sua_' + O_THEO[ma].o]; delete nhap[ma]['_roi_' + O_THEO[ma].o]; dong_bo_theo(null, ma); }
@@ -3885,6 +3997,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
      Chữ ở bảng gốc ("1 tuần", "1 tháng"…) = KIEM_TRA_NHAN.nhan_dong_hien_tai của ô HUY_DONG.nguon. CHỈ để hiển thị: kỳ hạn, thứ tự,
      tra ô vẫn theo HUY_DONG. Không tra được / trống / lỗi → null (dòng đó dùng nhãn cũ). */
   function chuoi(v) { return typeof v === 'string' ? v.trim() : ''; }
+  /* Phiên 24b (MO_TA 4.6 sửa 2.69): HUY_DONG.nhan_ky_han (script 24a ghi = chữ ô nhãn bảng gốc) ĐỌC TRƯỚC; thiếu cột / trống
+     → KIEM_TRA_NHAN như phiên 23 → nhãn rút gọn. Chỉ hiển thị. */
+  HD.nhan_file = function (d) { return d ? chuoi(d.nhan_ky_han) || null : null; };
   function tra_nhan_goc(du_lieu) {
     var theo = {};
     (du_lieu.KIEM_TRA_NHAN || []).forEach(function (d) {
@@ -3939,7 +4054,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
     gop.forEach(function (r) {
       var dau = r.ky_han[0], cuoi = r.ky_han[r.ky_han.length - 1];
-      r.nhan = r.ky_han.length > 1 ? dau.so + '–' + cuoi.so + don_vi(dau.dv) : HD.nhan_ky_han(dau.so, dau.dv);
+      r.nhan = r.ky_han.length > 1 ? dau.so + '–' + cuoi.so + don_vi(dau.dv) : dau.nhan_file || HD.nhan_ky_han(dau.so, dau.dv);
       // Tô mức cao nhất dòng – chỉ khi có từ 2 ô số và không phải mọi ô bằng nhau
       // (cả dòng cùng mức thì tô vàng hết không giúp phân biệt gì)
       var so = r.o.map(function (o) { return o.gia_tri; }).filter(function (v) { return v != null; });
@@ -3950,7 +4065,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   function sap_ky_han(dong) {
-    return duy_nhat(dong.map(function (d) { return { so: d.ky_han_tu, dv: d.don_vi_ky_han }; }),
+    return duy_nhat(dong.map(function (d) { return { so: d.ky_han_tu, dv: d.don_vi_ky_han, nhan_file: HD.nhan_file(d) }; }),
       function (k) { return k.so + '|' + k.dv; })
       .sort(function (a, b) { return thu_tu(a.so, a.dv) - thu_tu(b.so, b.dv); });
   }
@@ -3969,7 +4084,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     // Mỗi kỳ hạn 1 dòng, ĐÚNG THỨ TỰ DÒNG trong HUY_DONG (không gộp, không tự sắp – phiên 23).
     var nhan_goc = tra_nhan_goc(du_lieu);
     var ky_han = duy_nhat(chinh.filter(function (d) { return d.kenh === nhom[0]; })
-      .map(function (d) { return { so: d.ky_han_tu, dv: d.don_vi_ky_han, nguon: d.nguon }; }), function (k) { return k.so + '|' + k.dv; });
+      .map(function (d) { return { so: d.ky_han_tu, dv: d.don_vi_ky_han, nguon: d.nguon, nhan_file: HD.nhan_file(d) }; }), function (k) { return k.so + '|' + k.dv; });
 
     var cot = [];
     var can_cu = {};
@@ -4000,7 +4115,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
     var dong = dung_bang_ky_han(chinh, ky_han, cot, 'lai_suat', false);
     dong.forEach(function (r) {
-      var n = nhan_goc(r.ky_han[0].nguon);
+      var n = r.ky_han[0].nhan_file || nhan_goc(r.ky_han[0].nguon);
       r.co_nhan_goc = !!n;
       if (n) r.nhan = n;
     });
@@ -4035,7 +4150,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           return d.ky_han_tu === m.ky_han_tu && d.ky_han_den === m.ky_han_den && d.don_vi_ky_han === m.don_vi_ky_han;
         });
         return {
-          nhan: HD.nhan_dai(m.ky_han_tu, m.ky_han_den, m.don_vi_ky_han),
+          nhan: cung_dai.map(HD.nhan_file).filter(Boolean)[0] || HD.nhan_dai(m.ky_han_tu, m.ky_han_den, m.don_vi_ky_han),
           dai: { tu: m.ky_han_tu, den: m.ky_han_den, dv: m.don_vi_ky_han },
           o: cot.map(function (c) {
             var hop = cung_dai.filter(function (d) { return d[truong] != null && ham_cot(d).khoa === c.khoa; });
@@ -4598,10 +4713,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   /* ---------- Vẽ ---------- */
   function canh_dc(du_lieu, o) {
-    var ds = (du_lieu.DOI_CHIEU || []).filter(function (d) { return LS.o_trong_vung(o, d.o_nguon); });
-    return ds.length ? '<p class="canh-doi-chieu">⚠ Đang có điểm cần đối chiếu: ' + h(ds.map(function (d) {
+    var tat = LS.doi_chieu_mo(du_lieu).filter(function (d) { return LS.o_trong_vung(o, d.o_nguon); });
+    var ds = tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); });   // "Ghi chú" → "Lưu ý: …" (phiên 24b)
+    return LS.html_ghi_chu_dc(tat) + (ds.length ? '<p class="canh-doi-chieu">⚠ Đang có điểm cần đối chiếu: ' + h(ds.map(function (d) {
       return d.van_de + (d.ket_qua_doi_chieu ? ' (kết quả: ' + d.ket_qua_doi_chieu + ')' : '');
-    }).join(' · ')) + '</p>' : '';
+    }).join(' · ')) + '</p>' : '');
   }
   function can_cu_html(ma_cv, them) {
     var cv = ma_cv ? (LS.CC ? LS.CC.chu_ds([ma_cv], true) : ma_cv) : '';
@@ -4645,7 +4761,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 <script>/* js/cho_vay_ca_nhan.js */
 /* Tab Cho vay – Cá nhân (MO_TA 4.2): lọc nhanh + bảng so sánh phương án.
    Phần MÔ HÌNH (LS.CV.*) chỉ lọc / xếp / làm mờ dòng dữ liệu – không đụng giao diện, để
-   trang kiểm thử gọi trực tiếp. App KHÔNG tính số: LS, NIM, biên độ, LS min… đều đọc từ file
+   trang kiểm thử gọi trực tiếp. App KHÔNG tính số: LS, NIM, biên độ, LS sau đ/c min… đều đọc từ file
    (5.6); app chỉ chọn dòng, so với mức tối thiểu / hạn mức đọc từ file, sắp xếp, làm mờ.
    Nút lọc → dòng nào: chỉ trong LS.CAU_HINH_CV (cau_hinh_cho_vay.js). */
 (function () {
@@ -4727,26 +4843,25 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   function chua(tu, den, x) { return (tu == null || tu <= x) && (den == null || x < den); }
 
-  // "13–<36T", "<3 năm", "≥5 năm": dùng năm khi 2 mốc đều chia hết cho 12
+  // ">12–<36T", "<3 năm", "≥5 năm": dùng năm khi 2 mốc đều chia hết cho 12; còn lại theo tháng – LS.dai_thang (13 → ">12", đến 13 → "≤12T")
   CV.nhan_dai = function (a, b) {
     var nam = a % 12 === 0 && (b == null || b % 12 === 0);
-    var f = function (v) { return nam ? v / 12 : v; };
-    var dv = nam ? ' năm' : 'T';
-    if (b == null) return '≥' + f(a) + dv;
-    if (a === 0) return '<' + f(b) + dv;
-    return f(a) + '–<' + f(b) + dv;
+    if (!nam) return LS.dai_thang(a, b);
+    if (b == null) return '≥' + a / 12 + ' năm';
+    if (a === 0) return '<' + b / 12 + ' năm';
+    return a / 12 + '–<' + b / 12 + ' năm';
   };
-  // Nhãn dải của 1 dòng: 12–<13T → "12T"
+  // Nhãn dải của 1 dòng: 12–<13T → "12T"; còn lại LS.dai_thang
   CV.nhan_dai_dong = function (tu, den) {
     if (den != null && den - tu === 1) return tu + 'T';
-    if (den == null) return '≥' + tu + 'T';
-    return tu + '–<' + den + 'T';
+    return LS.dai_thang(tu, den, true);
   };
 
   // GOI_NIM.thoi_gian_vay ("3–<5 năm", "≥5 năm", "13–<36T") → [a, b) tháng
   CV.doc_thoi_gian = function (s) {
     var t = String(s || '').replace(/\s+/g, '');
     var m, nhan = function (v, dv) { return /năm/.test(dv) ? v * 12 : v; };
+    if ((m = /^>12–<(\d+)(năm|T|tháng)$/.exec(t))) return [13, nhan(+m[1], m[2])];   // cách viết mới (phiên 24b)
     if ((m = /^(\d+)–<(\d+)(năm|T|tháng)$/.exec(t))) return [nhan(+m[1], m[3]), nhan(+m[2], m[3])];
     if ((m = /^≥(\d+)(năm|T|tháng)$/.exec(t))) return [nhan(+m[1], m[2]), null];
     if ((m = /^<(\d+)(năm|T|tháng)$/.exec(t))) return [0, nhan(+m[1], m[2])];
@@ -4891,7 +5006,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (loai === 'duoi_goi' && moc_goi) nut.push({ a: 0, b: moc_goi, duoi_goi: true });
       if (loai === 'goi') tg_goi.forEach(function (x) { nut.push({ a: x.d[0], b: x.d[1], tg_goi: x.s }); });
     });
-    nut.forEach(function (n) { n.khoa = n.a + '-' + (n.b == null ? '' : n.b); n.nhan = n.tg_goi || CV.nhan_dai(n.a, n.b); });
+    // Nút thời gian vay theo GOI_NIM.thoi_gian_vay: viết lại theo cùng quy ước (chữ "13–<36T" trong file → ">12–<36T"); chữ không đọc được giữ nguyên
+    nut.forEach(function (n) { n.khoa = n.a + '-' + (n.b == null ? '' : n.b); n.nhan = n.tg_goi ? (CV.doc_thoi_gian(n.tg_goi) ? CV.nhan_dai(n.a, n.b) : n.tg_goi) : CV.nhan_dai(n.a, n.b); });
     return nut;
   }
 
@@ -4930,6 +5046,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!tha) r.co_dinh = true;
     r.gk = true; r.dong_khung = g.dong_khung;
     var tu = so_thang(g.ky_han_tu) || 0, den = so_thang(g.ky_han_den);
+    // Chỉ gói khác (dòng có dong_khung) đi qua đây – gói TDH / nhà ở đầu tiên dựng ở dong_tu_goi, tên = ten_goi, không ghép dải (rà 24b)
     if (!nut || nut.a !== tu || (nut.b == null ? null : nut.b) !== den) r.ten += ' (' + CV.nhan_dai(tu, den) + ')';
     return r;
   }
@@ -4989,12 +5106,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var ten = d.phuong_thuc === 'Thấu chi'
       ? 'Thấu chi thông thường ' + (d.co_tsbd === 'Có' ? 'có TSBĐ' : 'không TSBĐ')
       : 'LSCV thông thường – ' + d.muc_dich + ' (' + CV.nhan_loai_ls(d.loai_ls) +
-        (ghi_dai ? ', ' + (d.ky_han_den == null ? '≥' + d.ky_han_tu + 'T' : d.ky_han_tu + '–<' + d.ky_han_den + 'T') : '') + ')';
+        (ghi_dai ? ', ' + LS.dai_thang(d.ky_han_tu, d.ky_han_den, true) : '') + ')';
     return {
       loai: 'thong_thuong', ten: ten, ma_goi: null,
       ky_han_tu: d.ky_han_tu, ky_han_den: d.ky_han_den, loai_ls: d.loai_ls,
       ls_hien_tai: d.lai_suat, ls_khi_dieu_chinh: d.ls_khi_dieu_chinh, nim: d.nim, bien_do: d.bien_do,
-      ls_sau_uu_dai: null, nim_sau_uu_dai: null,
+      // 2.3 (phiên 24b, chốt (a)): dòng thông thường – "LS sau đ/c" = ls_khi_dieu_chinh ĐỌC FILE (không tính); "NIM sau đ/c" để trống ("–"):
+      // LSCV_KHCN chưa có cột NIM khi điều chỉnh (việc treo MO_TA 2.69). Không TSBĐ: ls_khi_dieu_chinh trống → cả hai "–".
+      ls_sau_uu_dai: d.phuong_thuc === 'Thấu chi' || d.loai_ls !== 'tha_noi' || LS.la_trong(d.ls_khi_dieu_chinh) ? null : d.ls_khi_dieu_chinh, nim_sau_uu_dai: null,
       bd_min: d.bien_do_toi_thieu, ls_min: d.ls_toi_thieu, nim_min: d.nim_toi_thieu, san: d.san, nhom_san: d.nhom_san || null,
       lscs_ten: d.loai_lscs || null, lscs: d.loai_lscs ? lscs(du_lieu, d.loai_lscs) : null,
       ap_san: d.ap_san, vay_toi_thieu: null, so_tien_toi_da: null,
@@ -5224,7 +5343,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   /* Khối "Biên độ tối thiểu (sàn)" (MO_TA 4.2): nhóm sàn đọc từ LSCV_KHCN.nhom_san của các dòng
      thông thường đang xét; dòng = SAN_LSCV của nhóm đó có loai_lscs (mọi loại LSCS có trong dữ liệu).
-     LS tối thiểu KHÔNG tự cộng LSCS + BĐ min: đọc LSCV_KHCN.ls_toi_thieu (Excel tính, đã áp công tắc
+     LS sau đ/c min (cũ "LS tối thiểu") KHÔNG tự cộng LSCS + BĐ min: đọc LSCV_KHCN.ls_toi_thieu (Excel tính, đã áp công tắc
      áp sàn) của dòng cùng nhóm sàn, cùng loại LSCS, cùng BĐ min, dải giao nhau; không có → "–".
      Ngắn hạn (LS cố định) và dòng không có nhom_san (thấu chi) → không có khối. Từ MO_TA 2.21 dòng không TSBĐ
      có nhom_san (nhóm Duy trì) → khối hiện như dòng có TSBĐ (bỏ CAN_CHOT #4). */
@@ -5242,7 +5361,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           giao(d.ky_han_tu, d.ky_han_den, s.ky_han_tu, s.ky_han_den);
       })[0];
       return {
-        nhan: s.ky_han_den == null ? '≥' + s.ky_han_tu + 'T' : s.ky_han_tu + '–<' + s.ky_han_den + 'T',
+        nhan: LS.dai_thang(s.ky_han_tu, s.ky_han_den, true),
         tu: s.ky_han_tu, den: s.ky_han_den, lscs_ten: s.loai_lscs, lscs: lscs(du_lieu, s.loai_lscs),
         bd_min: s.bien_do_toi_thieu, ls_min: r ? r.ls_toi_thieu : null,
         chon: !!nut && giao(s.ky_han_tu, s.ky_han_den, nut.a, nut.b),
@@ -5581,12 +5700,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   };
 
   var COT_DS = [
-    ['ls_hien_tai', 'LS'], ['nim', 'NIM'], ['bien_do', 'BĐ'], ['ls_sau_uu_dai', 'LS sau'], ['nim_sau_uu_dai', 'NIM sau'],
-    ['bd_min', 'BĐ min'], ['ls_min', 'LS min'], ['nim_min', 'NIM min'], ['san', 'Sàn'],
+    // Tên cột phiên 24b (người dùng chốt 17/12/2026): "LS sau đ/c", "NIM sau đ/c", "LS sau đ/c min", "NIM sau đ/c min"; BĐ min giữ nguyên
+    ['ls_hien_tai', 'LS'], ['nim', 'NIM'], ['bien_do', 'BĐ'], ['ls_sau_uu_dai', 'LS sau đ/c'], ['nim_sau_uu_dai', 'NIM sau đ/c'],
+    ['bd_min', 'BĐ min'], ['ls_min', 'LS sau đ/c min'], ['nim_min', 'NIM sau đ/c min'], ['san', 'Sàn'],
     ['vay_toi_thieu', 'Vay tối thiểu'], ['so_tien_toi_da', 'Hạn mức tối đa']
   ];
   function ve_danh_sach(mh) {
-    // Gói khác kiểu cố định: ô "LS sau" ghi "Cố định" (không thả nổi) – cột LS sau hiện cả khi chỉ có dòng này
+    // Gói khác kiểu cố định: ô "LS sau đ/c" ghi "Cố định" (không thả nổi) – cột LS sau đ/c hiện cả khi chỉ có dòng này
     var co_dinh = function (r, c) { return r.co_dinh && c === 'ls_sau_uu_dai'; };
     var cot = COT_DS.filter(function (c) { return mh.dong.some(function (r) { return r[c[0]] != null || co_dinh(r, c[0]); }); });
     var dau = '<tr><th class="cot-dinh">Phương án</th>' + cot.map(function (c) { return '<th>' + h(c[1]) + '</th>'; }).join('') + '</tr>';
@@ -5613,9 +5733,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         '<td>' + h(d.lscs_ten) + (d.lscs != null ? ' ' + f(d.lscs) : '') + '</td><td>' + f(d.bd_min) + '</td><td>' + f(d.ls_min) + '</td></tr>';
     }).join('');
     return '<div class="khung-bang"><p class="tieu-de-khoi">Biên độ tối thiểu (sàn) · nhóm ' + h(k.nhom_san) + '</p>' +
-      '<div class="cuon-ngang"><table class="bang-ls bang-cv bang-bd"><thead><tr><th class="cot-dinh">Dải</th><th>LSCS</th><th>BĐ min</th><th>LS tối thiểu</th></tr></thead>' +
+      '<div class="cuon-ngang"><table class="bang-ls bang-cv bang-bd"><thead><tr><th class="cot-dinh">Dải</th><th>LSCS</th><th>BĐ min</th><th>LS sau đ/c min</th></tr></thead>' +
       '<tbody>' + than + '</tbody></table></div>' +
-      '<p class="chu-thich">LS tối thiểu đọc từ file (Excel tính theo công tắc áp sàn). Dải đang chọn tô nền.</p></div>';
+      '<p class="chu-thich">LS sau đ/c min đọc từ file (Excel tính theo công tắc áp sàn). Dải đang chọn tô nền.</p></div>';
   }
 
   function ve_giam_them(mh) {
@@ -5686,11 +5806,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   CV.hien_chi_tiet = function (r) {
     var khung = document.getElementById('cv-chi-tiet');
     if (!r || !khung) return;
-    var doi_chieu = LS.du_lieu.DOI_CHIEU || [];
+    var doi_chieu = LS.doi_chieu_mo(LS.du_lieu);   // bỏ dòng "Xong…" (24b-bis)
+    /* Phiên 24b: so ô bằng LS.o_trong_vung (1 ô, vùng, nhiều mục) với MỌI ô nguồn của thẻ – cột nguon của các dòng dữ liệu tạo thẻ
+       (GOI_UU_DAI, GOI_NIM: NIM, biên độ / BĐ min, LS sau đ/c / min, NIM sau đ/c / min…; LSCV_KHCN / DN; sàn đặc thù) + ô gốc FTP.
+       Mục chỉ ghi tên sheet = cả sheet (giữ như cách so chuỗi con trước đây). */
     var canh = function (nguon) {
-      return doi_chieu.filter(function (d) {
-        return nguon.some(function (n) { return n.nguon && d.o_nguon && String(n.nguon).indexOf(String(d.o_nguon)) >= 0; });
-      });
+      var ds = nguon.map(function (n) { return n && n.nguon; }).filter(Boolean);
+      if (r.ftp_tra && r.ftp_tra.o_goc) ds.push(r.ftp_tra.o_goc);
+      return doi_chieu.filter(function (d) { return !LS.la_trong(d.o_nguon) && LS.nguon_trong_vung(ds, d.o_nguon, true); });
     };
     var hang = [];
     var them = function (nhan, v, lop) { if (v != null && v !== '') hang.push([nhan, v, lop]); };
@@ -5701,12 +5824,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     them(r.nhan_bien_do || 'Biên độ', r.bien_do != null ? f(r.bien_do) : null);
     if (r.loai === 'goi') {
       them('LSCS sau ưu đãi', CV.cau_khi_dieu_chinh(r));
-      if (r.co_dinh) them('LS sau ưu đãi', 'Cố định theo kỳ hạn (không thả nổi)');
-      them('LS / NIM sau ưu đãi', r.thieu_sau || (r.ls_sau_uu_dai != null ? f(r.ls_sau_uu_dai) + ' / ' + f(r.nim_sau_uu_dai) : null));
+      if (r.co_dinh) them('LS sau đ/c', 'Cố định theo kỳ hạn (không thả nổi)');
+      them('LS / NIM sau đ/c', r.thieu_sau || (r.ls_sau_uu_dai != null ? f(r.ls_sau_uu_dai) + ' / ' + f(r.nim_sau_uu_dai) : null));
     }
-    // NIM min trống (vd dòng thả nổi không TSBĐ – file không có NIM) → bỏ phần NIM min (chốt phiên 9)
-    if (r.nim_min != null) them('BĐ min · LS min · NIM min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) + ' · ' + f(r.nim_min) : null);
-    else them('BĐ min · LS min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) : null);
+    // NIM sau đ/c min trống (vd dòng thả nổi không TSBĐ – file không có NIM) → bỏ phần NIM sau đ/c min (chốt phiên 9)
+    if (r.nim_min != null) them('BĐ min · LS sau đ/c min · NIM sau đ/c min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) + ' · ' + f(r.nim_min) : null);
+    else them('BĐ min · LS sau đ/c min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) : null);
     if (r.la_thau_chi) {
       // Thấu chi: sàn đặc thù (tên + CV đọc SAN_DAC_THU); không ghi nhóm sàn kể cả file cũ có nhom_san (MO_TA 5.9)
       // Nhiều sàn khớp (MO_TA 2.47): liệt kê đủ, mỗi sàn kèm tên dòng + CV
@@ -5736,11 +5859,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     them('Căn cứ', LS.CC ? LS.CC.chu_ds(ds_cv) : ds_cv.join(', '));
     them('Ô gốc', duy_nhat(r.nguon.map(function (n) { return n.nguon; }).filter(Boolean)).join(' · '));
     them('Ô gốc FTP', r.ftp_tra ? r.ftp_tra.o_goc : null);
-    var dc = canh(r.nguon);
+    var dc_tat = canh(r.nguon), dc = dc_tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); });
     khung.innerHTML = '<button type="button" class="nut-dong" data-dong-chi-tiet>Đóng</button>' +
       '<p class="cc-tieu-de">' + h(r.ten) + (r.nhan_ky_han ? ' · ' + h(r.nhan_ky_han) : '') + (r.mo ? ' – ' + h(r.ly_do) : '') + '</p>' +
       '<p class="cc-so">' + f(r.ls_hien_tai) + '<small> %/năm</small></p>' +
       (dc.length ? '<p class="canh-doi-chieu">⚠ Ô đang được đánh dấu cần đối chiếu: ' + h(dc.map(function (d) { return d.van_de; }).join(' · ')) + '</p>' : '') +
+      LS.html_ghi_chu_dc(dc_tat) +
       (r.han && r.han.loai === 'het' ? '<p class="canh-cv">⚠ Gói đã hết hạn ngày ' + h(r.han.o.chu) + ' – đối chiếu chương trình mới trước khi báo khách.</p>' : '') +
       (r.han && r.han.loai === 'khong_ro' ? '<p class="canh-cv">' + h(LS.CC.nhan_han(r.han)) + ' – báo người quản lý file.</p>' : '') +
       (LS.CC ? LS.CC.canh_html(ds_cv) : '') +
@@ -5863,7 +5987,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 <script>/* js/cho_vay_dn.js */
 /* Tab Cho vay – Doanh nghiệp (MO_TA 4.2): hạng tín dụng × nhóm ngành → bảng theo kỳ hạn.
    App KHÔNG tính số và KHÔNG ghép nhóm ngành → nhóm sàn / dải kỳ hạn → sàn (MO_TA 2.12):
-   LS, NIM, margin, BĐ min, LS min, NIM min, sàn, nhóm sàn đều đọc từ LSCV_DN (script ghi).
+   LS, NIM, margin, BĐ min, LS sau đ/c min, NIM sau đ/c min, sàn, nhóm sàn đều đọc từ LSCV_DN (script ghi).
    App chỉ: lọc dòng, xếp theo nhóm phương án, so LS với sàn / margin với BĐ min (đọc từ file) để tô đỏ.
    Phần MÔ HÌNH (LS.CVDN.mo_hinh) không đụng giao diện – trang kiểm thử gọi trực tiếp. */
 (function () {
@@ -5891,9 +6015,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   CVDN.nhan_ky_han = function (d) {
     var tu = d.ky_han_tu, den = d.ky_han_den;
     if (d.don_vi_ky_han === 'ngay') return den == null ? '≥' + tu + ' ngày' : tu + '–' + den + ' ngày';
-    if (den == null) return '≥' + tu + 'T';
-    if (!tu) return '<' + den + 'T';
-    return tu + '–<' + den + 'T';
+    return LS.dai_thang(tu, den);   // tháng: 13 → ">12", đến 13 → "≤12T" (phiên 24b)
   };
 
   /* Dòng phương án DN (tên cột chung với Cá nhân để dùng chung thẻ chi tiết + bộ kiểm thử).
@@ -5969,7 +6091,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   };
 
   /* Khối "Biên độ tối thiểu (sàn)": dòng = SAN_LSCV của nhóm sàn (đọc từ LSCV_DN.nhom_san) có loai_lscs;
-     LS tối thiểu đọc LSCV_DN.ls_toi_thieu (Excel tính) của dòng cùng nhom_san + loai_lscs + BĐ min + dải giao
+     LS sau đ/c min đọc LSCV_DN.ls_toi_thieu (Excel tính) của dòng cùng nhom_san + loai_lscs + BĐ min + dải giao
      nhau (giống tab Cá nhân) – không tự cộng. Dòng thiếu loai_lscs không đưa vào (không đoán), chỉ cảnh báo. */
   function khoi_bien_do(du_lieu, nhom, goc, dong_chon) {
     var dong = (du_lieu.SAN_LSCV || []).filter(function (s) {
@@ -6027,7 +6149,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   var COT = [
     ['ls_hien_tai', 'LS'], ['nim', 'NIM'], ['bien_do', 'Margin/BĐ'], ['bd_min', 'BĐ min'],
-    ['ls_min', 'LS min'], ['nim_min', 'NIM min'], ['san', 'Sàn']
+    ['ls_min', 'LS sau đ/c min'], ['nim_min', 'NIM sau đ/c min'], ['san', 'Sàn']
   ];
 
   function ve_loc(mh) {
@@ -6075,11 +6197,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var k = mh.khoi_bd;
     if (!k) return '';
     return '<div class="khung-bang"><p class="tieu-de-khoi">Biên độ tối thiểu (sàn) · nhóm ' + h(k.nhom_san) + '</p>' +
-      '<div class="cuon-ngang"><table class="bang-ls bang-cv bang-bd"><thead><tr><th class="cot-dinh">Dải</th><th>LSCS</th><th>BĐ min</th><th>LS tối thiểu</th></tr></thead><tbody>' +
+      '<div class="cuon-ngang"><table class="bang-ls bang-cv bang-bd"><thead><tr><th class="cot-dinh">Dải</th><th>LSCS</th><th>BĐ min</th><th>LS sau đ/c min</th></tr></thead><tbody>' +
       k.dong.map(function (d) {
         return '<tr class="' + (d.chon ? 'dai-chon' : '') + '"><th scope="row" class="cot-dinh">' + h(d.nhan) + '</th><td>' + h(d.lscs_ten) + (d.lscs != null ? ' ' + f(d.lscs) : '') +
           '</td><td>' + f(d.bd_min) + '</td><td>' + f(d.ls_min) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="chu-thich">LS tối thiểu đọc từ file (Excel tính theo công tắc áp sàn). ' +
+      }).join('') + '</tbody></table></div><p class="chu-thich">LS sau đ/c min đọc từ file (Excel tính theo công tắc áp sàn). ' +
       'Bấm một kỳ hạn ở bảng trên → dải chứa kỳ hạn đó tô nền.</p></div>';
   }
 
@@ -6238,7 +6360,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   };
 
   /* ---------- Thẻ chi tiết ----------
-     Sàn VND + BĐ min đọc SAN_LSCV của nhóm sàn (không tính). LS tối thiểu KHÔNG có ở đây (app không tự cộng
+     Sàn VND + BĐ min đọc SAN_LSCV của nhóm sàn (không tính). LS sau đ/c min KHÔNG có ở đây (app không tự cộng
      LSCS + BĐ min) – xem tab Cho vay. Nút DN theo nhom_nganh_dn. */
   NN.chi_tiet = function (du_lieu, t) {
     var san = (du_lieu.SAN_LSCV || []).filter(function (s) { return s.nhom === t.nhom_san && s.loai_tien === LOAI_TIEN_SAN; });
@@ -6352,9 +6474,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var khung = document.getElementById('nn-chi-tiet');
     if (!t || !khung) return;
     var ct = NN.chi_tiet(LS.du_lieu, t);
-    var dc = (LS.du_lieu.DOI_CHIEU || []).filter(function (d) {
+    var dc_tat = LS.doi_chieu_mo(LS.du_lieu).filter(function (d) {
       return t.nguon.some(function (n) { return trong_vung(n, d.o_nguon); });
     });
+    var dc = dc_tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); });   // "Ghi chú" → "Lưu ý: …" (phiên 24b)
     var hang = [['Mã mục đích vay', t.ma.join(', ')], ['Nhóm ngành', t.nhom_nganh], ['Nhóm sàn LSCV', t.nhom_san],
       ['Ghi chú', t.ghi_chu.join(' · ')], ['Căn cứ sàn / BĐ min', LS.CC ? LS.CC.chu_ds(ct.ma_cv) : ct.ma_cv.join(', ')],
       ['Ô gốc', t.nguon.join(' · ')]].filter(function (x) { return x[1]; });
@@ -6367,7 +6490,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       ct.bd.map(function (d) {
         return '<tr><th scope="row" class="cot-dinh">' + h(d.nhan) + '</th><td>' + h(d.lscs_ten) + (d.lscs != null ? ' ' + f(d.lscs) : '') +
           '</td><td>' + f(d.bd_min) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="chu-thich">LS tối thiểu xem ở tab Cho vay.</p>' : '';
+      }).join('') + '</tbody></table></div><p class="chu-thich">LS sau đ/c min xem ở tab Cho vay.</p>' : '';
     var nut_dn = ct.dn.loai === 'nut'
       ? '<button type="button" class="nut nut-chinh" data-nn-dn="' + h(ct.dn.nhom) + '">Xem lãi suất cho vay DN theo nhóm này</button>'
       : ct.dn.loai === 'ca_nhan' ? '<p class="chu-thich nn-ca-nhan">Chỉ áp dụng cho cá nhân.</p>' : '';
@@ -6375,7 +6498,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<p class="cc-tieu-de">' + h(t.ten_nganh) + '</p>' +
       (dc.length ? '<p class="canh-doi-chieu">⚠ Đang có điểm cần đối chiếu: ' + h(dc.map(function (d) {
         return d.van_de + (d.ket_qua_doi_chieu ? ' (kết quả: ' + d.ket_qua_doi_chieu + ')' : '');
-      }).join(' · ')) + '</p>' : '') +
+      }).join(' · ')) + '</p>' : '') + LS.html_ghi_chu_dc(dc_tat) +
       (LS.CC ? LS.CC.canh_html(ct.ma_cv) : '') +
       '<dl class="tt-chi-tiet">' + hang.map(function (x) { return '<dt>' + h(x[0]) + '</dt><dd>' + h(x[1]) + '</dd>'; }).join('') + '</dl>' +
       bang_san + bang_bd + nut_dn + (LS.BG ? LS.BG.nut_xem(t.nguon) : '');
@@ -6889,13 +7012,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var khung = document.getElementById('ftp-chi-tiet');
     if (!x || !khung) return;
     var o = x.o, c = can_cu(o.ma_cv);
-    var dc = (LS.du_lieu.DOI_CHIEU || []).filter(function (d) { return LS.o_trong_vung(o.nguon, d.o_nguon); });
+    var dc_tat = LS.doi_chieu_mo(LS.du_lieu).filter(function (d) { return LS.o_trong_vung(o.nguon, d.o_nguon); });
+    var dc = dc_tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); });   // "Ghi chú" → "Lưu ý: …" (phiên 24b)
     khung.innerHTML = '<button type="button" class="nut-dong" data-dong-ftp>Đóng</button>' +
       '<p class="cc-tieu-de">' + h(x.tieu_de) + '</p>' +
       '<p class="cc-so">' + f(o.gia_tri) + '<small> %/năm</small></p>' +
       (dc.length ? '<p class="canh-doi-chieu">⚠ Đang có điểm cần đối chiếu: ' + h(dc.map(function (d) {
         return d.van_de + (d.ket_qua_doi_chieu ? ' (kết quả: ' + d.ket_qua_doi_chieu + ')' : '');
-      }).join(' · ')) + '</p>' : '') +
+      }).join(' · ')) + '</p>' : '') + LS.html_ghi_chu_dc(dc_tat) +
       (LS.CC ? LS.CC.canh_html([o.ma_cv]) : '') +
       '<dl class="tt-chi-tiet">' +
       '<dt>Căn cứ</dt><dd>' + h(o.ma_cv) + (c && chuoi(c.so_hieu) && o.ma_cv.indexOf(chuoi(c.so_hieu)) < 0 ? ' (' + h(c.so_hieu) + ')' : '') +
@@ -7233,7 +7357,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   // DOI_CHIEU trỏ vào ô (mọi ô trong vùng gộp đều tính)
   function doi_chieu_o(m, r1, c1, r2, c2) {
-    var dc = (LS.du_lieu && LS.du_lieu.DOI_CHIEU) || [];
+    var dc = LS.doi_chieu_mo(LS.du_lieu);   // bỏ dòng "Xong…" (24b-bis)
     if (!dc.length) return [];
     return dc.filter(function (d) {
       if (LS.la_trong(d.o_nguon)) return false;
@@ -7285,11 +7409,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         if (c === cd && (!span || span[1] === 1)) lop.push('bg-dinh');
         // Chữ dài, ô bên phải trống, không gộp → tràn sang như Excel
         if (t && !so[k] && !span && t.indexOf('\n') < 0 && c + 1 < m.so_cot && !m.o[r][c + 1] && !phu[r + ',' + (c + 1)] && c !== cd) lop.push('bg-tran');
-        var dc = t || sang[k] ? doi_chieu_o(m, r, c, span ? r + span[0] - 1 : r, span ? c + span[1] - 1 : c) : [];
+        var dc_tat = t || sang[k] ? doi_chieu_o(m, r, c, span ? r + span[0] - 1 : r, span ? c + span[1] - 1 : c) : [];
+        // "Ghi chú" (phiên 24b): không ⚠, chỉ ghi "Lưu ý" khi rê chuột / bấm ô
+        var dc = dc_tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); }), gc = dc_tat.filter(LS.la_ghi_chu_dc);
         if (dc.length) lop.push('bg-canh');
         hang += '<td data-bg-o="' + k + '"' + (lop.length ? ' class="' + lop.join(' ') + '"' : '') +
           (span ? (span[0] > 1 ? ' rowspan="' + span[0] + '"' : '') + (span[1] > 1 ? ' colspan="' + span[1] + '"' : '') : '') +
-          (dc.length ? ' title="' + h('⚠ ' + dc.map(function (d) { return d.van_de; }).join(' · ')) + '"' : '') + '>' +
+          (dc.length || gc.length ? ' title="' + h((dc.length ? '⚠ ' + dc.map(function (d) { return d.van_de; }).join(' · ') : '') +
+            (dc.length && gc.length ? ' · ' : '') + (gc.length ? 'Lưu ý: ' + gc.map(function (d) { return d.van_de; }).join(' · ') : '')) + '"' : '') + '>' +
           (dc.length ? '<span class="bg-dau-canh" aria-label="cần đối chiếu">⚠</span>' : '') + h(t) + '</td>';
       }
       than += hang + '</tr>';
@@ -7304,12 +7431,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!oc || !m) { khung.hidden = true; return; }
     var span = m.gop.filter(function (g) { return g[0] === oc[0] && g[1] === oc[1]; })[0];
     var dia_chi = BG.ten_cot(oc[1]) + (oc[0] + 1) + (span ? ':' + BG.ten_cot(span[3]) + (span[2] + 1) : '');
-    var dc = doi_chieu_o(m, oc[0], oc[1], span ? span[2] : oc[0], span ? span[3] : oc[1]);
+    var dc_tat = doi_chieu_o(m, oc[0], oc[1], span ? span[2] : oc[0], span ? span[3] : oc[1]);
+    var dc = dc_tat.filter(function (d) { return !LS.la_ghi_chu_dc(d); });
     khung.innerHTML = '<p class="bg-dia-chi"><b>' + h(m.ten) + '!' + h(dia_chi) + '</b></p>' +
       (m.o[oc[0]][oc[1]] ? '<p class="bg-gia-tri">' + h(m.o[oc[0]][oc[1]]) + '</p>' : '<p class="bg-gia-tri chu-thich">(ô trống)</p>') +
       (dc.length ? '<p class="canh-doi-chieu">⚠ Đang có điểm cần đối chiếu: ' + h(dc.map(function (d) {
         return d.van_de + (d.ket_qua_doi_chieu ? ' (kết quả: ' + d.ket_qua_doi_chieu + ')' : '');
-      }).join(' · ')) + '</p>' : '');
+      }).join(' · ')) + '</p>' : '') + LS.html_ghi_chu_dc(dc_tat);
     khung.hidden = false;
   }
 
