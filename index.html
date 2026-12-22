@@ -123,9 +123,10 @@ button { font: inherit; }
   border: 1px solid var(--vien);
   border-radius: var(--bo-goc);
 }
+/* Cột nhãn tối đa 45% (nhãn dài tự xuống dòng), cột giá trị tối thiểu 7em – nhãn dài không ép vỡ số (phiên 24c) */
 .tt-chi-tiet {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(45%) minmax(7em, 1fr);
   gap: 4px 12px;
   margin: 0;
   font-size: 13px;
@@ -4187,6 +4188,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var dong = (du_lieu.HUY_DONG || []).filter(function (d) {
       return d.loai_tien === TIEN_CHINH && (!chinh || d.san_pham !== chinh.san_pham);
     });
+    // Sản phẩm mà MỌI dòng trống lai_suat → bỏ hẳn (MO_TA 5.6, phiên 24c) – không hiện bảng toàn "–"; trống một phần vẫn hiện
+    var co_ls = {};
+    dong.forEach(function (d) { if (!LS.la_trong(d.lai_suat)) co_ls[d.san_pham] = true; });
+    dong = dong.filter(function (d) { return co_ls[d.san_pham]; });
     var dau_dai = function (sp) {
       return dong.filter(function (d) { return d.san_pham === sp; })
         .map(function (d) { return [d.ky_han_tu, d.ky_han_den, d.don_vi_ky_han].join('|'); }).join(';');
@@ -5827,9 +5832,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (r.co_dinh) them('LS sau đ/c', 'Cố định theo kỳ hạn (không thả nổi)');
       them('LS / NIM sau đ/c', r.thieu_sau || (r.ls_sau_uu_dai != null ? f(r.ls_sau_uu_dai) + ' / ' + f(r.nim_sau_uu_dai) : null));
     }
-    // NIM sau đ/c min trống (vd dòng thả nổi không TSBĐ – file không có NIM) → bỏ phần NIM sau đ/c min (chốt phiên 9)
-    if (r.nim_min != null) them('BĐ min · LS sau đ/c min · NIM sau đ/c min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) + ' · ' + f(r.nim_min) : null);
-    else them('BĐ min · LS sau đ/c min', r.bd_min != null ? f(r.bd_min) + ' · ' + f(r.ls_min) : null);
+    // Mỗi số 1 dòng (phiên 24c): nhãn gộp dài ép cột giá trị còn ~1 ký tự. Không có BĐ min → bỏ cả 3; ô trống
+    // (vd NIM sau đ/c min của dòng thả nổi không TSBĐ – file không có) → bỏ dòng đó (chốt phiên 9)
+    if (r.bd_min != null) {
+      them('BĐ min', f(r.bd_min));
+      them('LS sau đ/c min', r.ls_min != null ? f(r.ls_min) : null);
+      them('NIM sau đ/c min', r.nim_min != null ? f(r.nim_min) : null);
+    }
     if (r.la_thau_chi) {
       // Thấu chi: sàn đặc thù (tên + CV đọc SAN_DAC_THU); không ghi nhóm sàn kể cả file cũ có nhom_san (MO_TA 5.9)
       // Nhiều sàn khớp (MO_TA 2.47): liệt kê đủ, mỗi sàn kèm tên dòng + CV
